@@ -90,10 +90,21 @@ export function parseInvoiceXml(xmlContent) {
     };
   });
 
+  const monetary = invoice['cac:LegalMonetaryTotal'] || invoice.LegalMonetaryTotal;
+  const totalNetNode = monetary?.['cbc:TaxExclusiveAmount'] ||
+                       monetary?.TaxExclusiveAmount ||
+                       monetary?.['cbc:LineExtensionAmount'] ||
+                       monetary?.LineExtensionAmount;
+  const parsedTotalNet = totalNetNode !== undefined
+    ? (typeof totalNetNode === 'object' ? parseFloat(totalNetNode['#text'] || 0) : parseFloat(totalNetNode || 0))
+    : items.reduce((acc, it) => acc + (it.totalWithoutVat || 0), 0);
+
   return {
     supplierName: cleanSupplierName(supplierName),
     invoiceNumber: cleanInvoiceNumber(invoiceNumber),
     invoiceDate: formattedDate,
+    totalInvoice: Number((Number.isFinite(parsedTotalNet) ? parsedTotalNet : 0).toFixed(2)),
+    sourceFormat: 'XML e-Factura',
     items
   };
 }

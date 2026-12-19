@@ -171,10 +171,14 @@ function parseStructuredLines(lines) {
     items.push(currentItem);
   }
 
+  const computedTotal = items.reduce((acc, it) => acc + (it.totalWithoutVat || 0), 0);
+
   return {
     supplierName: cleanSupplierName(supplierName),
     invoiceNumber,
     invoiceDate,
+    totalInvoice: Number(computedTotal.toFixed(2)),
+    sourceFormat: 'PDF',
     items
   };
 }

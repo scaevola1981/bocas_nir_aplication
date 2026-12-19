@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { CheckSquare, Square, Trash2, Send, X, AlertCircle, Info, Edit3, ShieldAlert, Lock, AlertTriangle } from 'lucide-react';
+import {
+  CheckSquare, Square, Trash2, Send, X, Info, ShieldAlert,
+  Lock, AlertTriangle, Plus, BookmarkPlus
+} from 'lucide-react';
 import { calculateNirGestiuneCode } from '../services/excelEngine';
 import styles from './NirReviewModal.module.css';
 
 export function NirReviewModal({
   invoiceData,
   excelState,
+  queueCount = 0,
+  onHeaderChange,
   onItemToggle,
   onItemDelete,
   onItemChange,
+  onItemAdd,
+  onRememberConsumable,
   onConfirm,
   onCancel,
   saving
@@ -17,12 +24,18 @@ export function NirReviewModal({
 
   useEffect(() => {
     setForceDuplicate(false);
-  }, [invoiceData]);
+  }, [invoiceData?.originalFileName, invoiceData?.invoiceNumber]);
 
   if (!invoiceData) return null;
 
   const validItems = invoiceData.items.filter(i => i.selected);
-  const totalNIR = validItems.reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0);
+  const excludedItems = invoiceData.items.filter(i => !i.selected);
+  const totalNIR = validItems.reduce((acc, curr) => acc + Number(curr.totalWithoutVat || 0), 0);
+  const totalExcluded = excludedItems.reduce((acc, curr) => acc + Number(curr.totalWithoutVat || 0), 0);
+  const sumAllLines = totalNIR + totalExcluded;
+  const docTotal = Number(invoiceData.totalInvoice || 0);
+  const hasDocMismatch = docTotal > 0 && Math.abs(sumAllLines - docTotal) > 0.05;
+
   const isDuplicate = Boolean(invoiceData.duplicateWarning?.isDuplicate);
   const nirGestiuneCode = calculateNirGestiuneCode(excelState.yearStr, excelState.monthStr, excelState.nextNirNum);
   let selectedOffset = 0;
@@ -32,64 +45,102 @@ export function NirReviewModal({
       <div className={styles.modalCard}>
         {/* Modal Header */}
         <div className={styles.modalHeader}>
-          <div>
+          <div className={styles.headerLeft}>
             <div className={styles.badgeRow}>
-              <span className={styles.nirBadge}>Se va crea: Nir {excelState.nextNirNum}</span>
+              <span className={styles.nirBadge}>Se va crea: NIR {excelState.nextNirNum}</span>
               <span className={styles.metaBadge}>Cod NIR: {nirGestiuneCode}</span>
+              {invoiceData.sourceFormat && (
+                <span className={styles.formatBadge}>{invoiceData.sourceFormat}</span>
+              )}
+              {queueCount > 0 && (
+                <span className={styles.queueBadge}>+{queueCount} în coadă</span>
+              )}
               {isDuplicate && (
                 <span className={styles.dupBadge}>
-                  <ShieldAlert size={14} /> DUPLICAT DETECTAT
+                  <ShieldAlert size={13} /> DUPLICAT
                 </span>
               )}
             </div>
-            <h2 className={styles.modalTitle}>Verificare și Filtrare NIR înainte de trimitere în Excel</h2>
-            <p className={styles.modalSubtitle}>
-              Factura <strong>{invoiceData.invoiceNumber}</strong> din <strong>{invoiceData.invoiceDate}</strong> de la <strong>{invoiceData.supplierName}</strong>
-            </p>
+            <h2 className={styles.modalTitle}>Verificare și Filtrare NIR înainte de scriere în Excel</h2>
+
+            {/* Editable Invoice Header Fields */}
+            <div className={styles.headerEditGrid}>
+              <label className={styles.headerField}>
+                <span>Furnizor</span>
+                <input
+                  type="text"
+                  value={invoiceData.supplierName || ''}
+                  onChange={(e) => onHeaderChange?.('supplierName', e.target.value)}
+                  disabled={saving}
+                  placeholder="Nume furnizor"
+                />
+              </label>
+              <label className={styles.headerField}>
+                <span>Nr. Factură</span>
+                <input
+                  type="text"
+                  value={invoiceData.invoiceNumber || ''}
+                  onChange={(e) => onHeaderChange?.('invoiceNumber', e.target.value)}
+                  disabled={saving}
+                  placeholder="Ex: FA26964"
+                />
+              </label>
+              <label className={styles.headerField}>
+                <span>Data Facturii</span>
+                <input
+                  type="text"
+                  value={invoiceData.invoiceDate || ''}
+                  onChange={(e) => onHeaderChange?.('invoiceDate', e.target.value)}
+                  disabled={saving}
+                  placeholder="ZZ,LL,AAAA"
+                />
+              </label>
+            </div>
           </div>
 
-          <button className={styles.closeBtn} onClick={onCancel} disabled={saving}>
-            <X size={20} />
+          <button className={styles.closeBtn} onClick={onCancel} disabled={saving} title="Închide">
+            <X size={18} />
           </button>
         </div>
 
-        {/* Duplicate Warning Banner if invoice already exists */}
+        {/* Duplicate Warning Banner */}
         {isDuplicate && (
           <div className={styles.duplicateAlert}>
-            <div className={styles.dupIcon}>
-              <ShieldAlert size={32} color="#dc2626" />
-            </div>
+            <ShieldAlert size={24} className={styles.dupIcon} />
             <div className={styles.dupContent}>
-              <h4 className={styles.dupTitle}>🛡️ SIGURANȚĂ ACTIVATĂ: FACTURĂ DEJA ÎNREGISTRATĂ!</h4>
+              <h4 className={styles.dupTitle}>FACTURĂ DEJA ÎNREGISTRATĂ ÎN REGISTRU</h4>
               <p className={styles.dupText}>
-                Factura cu numărul <strong>{invoiceData.invoiceNumber}</strong> figurează deja asociată în fișierul Excel în foaia <strong>{invoiceData.duplicateWarning.existingSheet}</strong>
-                {invoiceData.duplicateWarning.existingNumber && invoiceData.duplicateWarning.existingNumber !== invoiceData.invoiceNumber ? ` (factură existentă pe foaie: "${invoiceData.duplicateWarning.existingNumber}")` : ''}
-                {invoiceData.duplicateWarning.existingSupplier ? ` (Furnizor: ${invoiceData.duplicateWarning.existingSupplier})` : ''}
-                {invoiceData.duplicateWarning.existingDate ? ` din data de ${invoiceData.duplicateWarning.existingDate}` : ''}.
+                Factura <strong>{invoiceData.invoiceNumber}</strong> apare deja în foaia <strong>{invoiceData.duplicateWarning.existingSheet}</strong>
+                {invoiceData.duplicateWarning.existingSupplier ? ` (${invoiceData.duplicateWarning.existingSupplier})` : ''}
+                {invoiceData.duplicateWarning.existingDate ? ` din ${invoiceData.duplicateWarning.existingDate}` : ''}.
               </p>
-              <p className={styles.dupExplanation}>
-                Sistemul a blocat automat adăugarea pentru a preveni dublarea accidentală a stocurilor în <code>Gestiune</code>. Dacă este o eroare umană de re-introducere a aceleiași facturi, apăsați <strong>Renunță</strong>.
-              </p>
-              <div className={styles.forceUnlockArea}>
-                <label className={styles.forceCheckboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={forceDuplicate}
-                    onChange={(e) => setForceDuplicate(e.target.checked)}
-                  />
-                  <span>Sunt sigur că doresc forțarea acestei facturi chiar dacă are același număr</span>
-                </label>
-              </div>
+              <label className={styles.forceCheckboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={forceDuplicate}
+                  onChange={(e) => setForceDuplicate(e.target.checked)}
+                />
+                <span>Sunt sigur că doresc forțarea acestei facturi chiar dacă este duplicat</span>
+              </label>
             </div>
           </div>
         )}
 
-        {/* Guidance Notice */}
-        <div className={styles.noticeBox}>
-          <Info size={18} color="var(--primary)" />
-          <div>
-            <strong>Filtru contabilitate:</strong> Debifează sau șterge articolele care sunt consumabile (pungi, pietre de polizor, taxe etc.) și nu merg în fișa de stoc. Doar produsele bifate vor fi adăugate în <code>Gestiune</code>.
+        {/* Toolbar / Info */}
+        <div className={styles.toolbarRow}>
+          <div className={styles.noticeInline}>
+            <Info size={16} />
+            <span>Debifează consumabilele care nu intră pe stoc. Poți memora orice articol debifat pentru excludere automată pe viitor.</span>
           </div>
+          <button
+            type="button"
+            className={styles.addRowBtn}
+            onClick={onItemAdd}
+            disabled={saving}
+          >
+            <Plus size={15} />
+            <span>Adaugă poziție manual</span>
+          </button>
         </div>
 
         {/* Items Table */}
@@ -97,15 +148,15 @@ export function NirReviewModal({
           <table className={styles.table}>
             <thead>
               <tr>
-                <th style={{ width: '40px' }}>Inclus</th>
-                <th style={{ width: '40px' }}>#</th>
-                <th>Denumire Produs (Editează dacă dorești)</th>
-                <th style={{ width: '75px' }}>U/M</th>
-                <th style={{ width: '90px' }}>Cantitate</th>
-                <th style={{ width: '110px' }}>Preț Unitar</th>
-                <th style={{ width: '120px' }}>Valoare fără TVA</th>
-                <th style={{ width: '95px' }}>Cod Atribuit</th>
-                <th style={{ width: '50px' }}></th>
+                <th style={{ width: '48px', textAlign: 'center' }}>Inclus</th>
+                <th style={{ width: '38px', textAlign: 'center' }}>#</th>
+                <th>Denumire Produs</th>
+                <th style={{ width: '76px', textAlign: 'center' }}>U/M</th>
+                <th style={{ width: '96px', textAlign: 'right' }}>Cantitate</th>
+                <th style={{ width: '108px', textAlign: 'right' }}>Preț Unitar</th>
+                <th style={{ width: '122px', textAlign: 'right' }}>Valoare fără TVA</th>
+                <th style={{ width: '88px', textAlign: 'center' }}>Cod</th>
+                <th style={{ width: '44px' }}></th>
               </tr>
             </thead>
             <tbody>
@@ -115,27 +166,45 @@ export function NirReviewModal({
                   <tr key={item.id} className={item.selected ? styles.rowSelected : styles.rowExcluded}>
                     <td className={styles.centerCell}>
                       <button
+                        type="button"
                         className={styles.checkBtn}
                         onClick={() => onItemToggle(item.id)}
                         disabled={saving}
                         title={item.selected ? 'Exclude din NIR' : 'Include în NIR'}
                       >
                         {item.selected ? (
-                          <CheckSquare size={19} color="var(--primary)" />
+                          <CheckSquare size={18} className={styles.checkOn} />
                         ) : (
-                          <Square size={19} color="#94a3b8" />
+                          <Square size={18} className={styles.checkOff} />
                         )}
                       </button>
                     </td>
-                    <td className={styles.centerCell}>{idx + 1}</td>
+                    <td className={`${styles.centerCell} tabularNums`}>{idx + 1}</td>
                     <td>
-                      <input
-                        type="text"
-                        className={styles.nameInput}
-                        value={item.name}
-                        onChange={(e) => onItemChange(item.id, 'name', e.target.value)}
-                        disabled={!item.selected || saving}
-                      />
+                      <div className={styles.nameCellWrap}>
+                        <input
+                          type="text"
+                          className={styles.nameInput}
+                          value={item.name}
+                          onChange={(e) => onItemChange(item.id, 'name', e.target.value)}
+                          disabled={!item.selected || saving}
+                        />
+                        {item.autoExcluded && !item.selected && (
+                          <span className={styles.autoExcludedTag} title={`Potrivire regulă: ${item.autoExcludedRule}`}>
+                            Exclus automat
+                          </span>
+                        )}
+                        {!item.selected && !item.autoExcluded && onRememberConsumable && (
+                          <button
+                            type="button"
+                            className={styles.rememberBtn}
+                            onClick={() => onRememberConsumable(item.name)}
+                            title="Memorează ca regulă pentru auto-excludere la facturile viitoare"
+                          >
+                            <BookmarkPlus size={12} /> Memorează
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <input
@@ -150,7 +219,7 @@ export function NirReviewModal({
                       <input
                         type="number"
                         step="any"
-                        className={styles.numInput}
+                        className={`${styles.numInput} tabularNums`}
                         value={item.quantity}
                         onChange={(e) => onItemChange(item.id, 'quantity', parseFloat(e.target.value) || 0)}
                         disabled={!item.selected || saving}
@@ -160,26 +229,29 @@ export function NirReviewModal({
                       <input
                         type="number"
                         step="any"
-                        className={styles.numInput}
+                        className={`${styles.numInput} tabularNums`}
                         value={item.unitPrice}
                         onChange={(e) => onItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
                         disabled={!item.selected || saving}
                       />
                     </td>
-                    <td className={styles.valCell}>
+                    <td className={`${styles.valCell} tabularNums`}>
                       {Number(item.totalWithoutVat !== undefined ? item.totalWithoutVat : (item.quantity * item.unitPrice)).toFixed(2)} lei
                     </td>
                     <td className={styles.centerCell}>
-                      <span className={styles.codBadge}>{assignedCod !== null ? assignedCod : '—'}</span>
+                      <span className={`${styles.codBadge} tabularNums`}>
+                        {assignedCod !== null ? assignedCod : '—'}
+                      </span>
                     </td>
                     <td className={styles.centerCell}>
                       <button
+                        type="button"
                         className={styles.deleteBtn}
                         onClick={() => onItemDelete(item.id)}
                         disabled={saving}
                         title="Șterge rândul"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={15} />
                       </button>
                     </td>
                   </tr>
@@ -189,39 +261,62 @@ export function NirReviewModal({
           </table>
         </div>
 
-        {/* Modal Footer */}
+        {/* Reconciliation Bar & Footer */}
         <div className={styles.modalFooter}>
-          <div className={styles.summaryBox}>
-            <span className={styles.summaryLabel}>Total produse incluse în NIR:</span>
-            <strong className={styles.summaryCount}>{validItems.length} articole</strong>
-            <span className={styles.summaryDivider}>•</span>
-            <span className={styles.summaryLabel}>Valoare totală fără TVA:</span>
-            <strong className={styles.summaryTotal}>{totalNIR.toFixed(2)} RON</strong>
+          <div className={styles.reconciliationBar}>
+            <div className={styles.recItem}>
+              <span className={styles.recLabel}>Inclus în NIR ({validItems.length}):</span>
+              <strong className={`${styles.recPrimary} tabularNums`}>{totalNIR.toFixed(2)} lei</strong>
+            </div>
+            <div className={styles.recItem}>
+              <span className={styles.recLabel}>Exclus ({excludedItems.length}):</span>
+              <strong className={`${styles.recMuted} tabularNums`}>{totalExcluded.toFixed(2)} lei</strong>
+            </div>
+            {docTotal > 0 && (
+              <div className={styles.recItem}>
+                <span className={styles.recLabel}>Total document:</span>
+                <strong className={`${hasDocMismatch ? styles.recWarn : styles.recOk} tabularNums`}>
+                  {docTotal.toFixed(2)} lei
+                </strong>
+              </div>
+            )}
+            {hasDocMismatch && (
+              <span className={styles.mismatchPill}>
+                <AlertTriangle size={13} /> Diferență {(sumAllLines - docTotal).toFixed(2)} lei — verifică liniile
+              </span>
+            )}
           </div>
 
           <div className={styles.actionButtons}>
-            <button className={styles.cancelBtn} onClick={onCancel} disabled={saving}>
+            <button type="button" className={styles.cancelBtn} onClick={onCancel} disabled={saving}>
               Renunță
             </button>
             <button
-              className={isDuplicate && !forceDuplicate ? styles.blockedBtn : (isDuplicate && forceDuplicate ? styles.forceSubmitBtn : styles.submitBtn)}
+              type="button"
+              className={
+                isDuplicate && !forceDuplicate
+                  ? styles.blockedBtn
+                  : isDuplicate && forceDuplicate
+                    ? styles.forceSubmitBtn
+                    : styles.submitBtn
+              }
               onClick={() => onConfirm(forceDuplicate)}
               disabled={validItems.length === 0 || saving || (isDuplicate && !forceDuplicate)}
             >
               {isDuplicate && !forceDuplicate ? (
                 <>
-                  <Lock size={18} />
-                  <span>Factură Duplicat (Blocat)</span>
+                  <Lock size={16} />
+                  <span>Duplicat (Blocat)</span>
                 </>
               ) : isDuplicate && forceDuplicate ? (
                 <>
-                  <AlertTriangle size={18} />
-                  <span>Forțează Adăugarea Duplicatului (Nir {excelState.nextNirNum})</span>
+                  <AlertTriangle size={16} />
+                  <span>Forțează (NIR {excelState.nextNirNum})</span>
                 </>
               ) : (
                 <>
-                  <Send size={18} />
-                  <span>{saving ? 'Se scrie în Excel...' : `Trimite în Excel (Generează Nir ${excelState.nextNirNum})`}</span>
+                  <Send size={16} />
+                  <span>{saving ? 'Se scrie în Excel...' : `Trimite în Excel (NIR ${excelState.nextNirNum})`}</span>
                 </>
               )}
             </button>

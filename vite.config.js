@@ -21,7 +21,7 @@ export default defineConfig({
     open: true
   },
   optimizeDeps: {
-    include: ['exceljs', 'fast-xml-parser', 'pdfjs-dist']
+    include: ['exceljs', 'fast-xml-parser', 'pdfjs-dist', 'jszip']
   },
   build: {
     chunkSizeWarningLimit: 2000,

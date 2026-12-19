@@ -1,28 +1,63 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  ShieldCheck, AlertTriangle, Eye, HelpCircle, ArrowRight
+} from 'lucide-react';
+import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
-import { ExcelConnector } from './components/ExcelConnector';
 import { DropZone } from './components/DropZone';
 import { NirReviewModal } from './components/NirReviewModal';
-import { SuccessBanner } from './components/SuccessBanner';
-import { openLocalExcelFile, saveExcelFile, fetchDefaultExcelFile } from './services/fileSystem';
-import { analyzeExcelWorkbook, analyzeWorkbookInstance, processInvoiceIntoExcel, getNirSheetContent, checkInvoiceDuplicate, repairAllWorkbookFormatting } from './services/excelEngine';
 import { NirViewModal } from './components/NirViewModal';
-import { LiveExcelExplorer } from './components/LiveExcelExplorer';
+import { GestiuneView } from './components/GestiuneView';
+import { NirArchiveView } from './components/NirArchiveView';
+import { MaintenanceView } from './components/MaintenanceView';
+import { SuccessBanner } from './components/SuccessBanner';
 import { InstructionsModal } from './components/InstructionsModal';
+import { UpdateModal } from './components/UpdateModal';
+import { DevOpsMonitor } from './components/DevOpsMonitor';
+import { openLocalExcelFile, saveExcelFile, saveRawExcelBuffer } from './services/fileSystem';
+import {
+  analyzeExcelWorkbook,
+  analyzeWorkbookInstance,
+  processInvoiceIntoExcel,
+  getNirSheetContent,
+  checkInvoiceDuplicate,
+  repairAllWorkbookFormatting,
+  auditWorkbookIntegrity,
+  undoLastNir
+} from './services/excelEngine';
 import { parseInvoicePdf } from './services/pdfParser';
 import { parseInvoiceXml } from './services/xmlParser';
-import { DevOpsMonitor } from './components/DevOpsMonitor';
+import { parseInvoiceZip } from './services/zipParser';
+import {
+  saveWorkbookBackup,
+  listBackups,
+  getBackupById
+} from './services/backupStore';
+import {
+  getConsumableRules,
+  addConsumableRule,
+  removeConsumableRule,
+  resetConsumableRules,
+  applyConsumableRules
+} from './services/consumablesStore';
 import { recordIncident } from './services/localHealthStore';
 import { initUpdateManager, applyAppUpdate } from './services/updateManager';
-import { UpdateModal } from './components/UpdateModal';
-import { Info, HelpCircle } from 'lucide-react';
 import styles from './App.module.css';
+
+const SECTION_TITLES = {
+  import: 'Import Facturi',
+  gestiune: 'Registru Gestiune',
+  archive: 'Arhivă NIR-uri',
+  maintenance: 'Backup & Reparații'
+};
 
 export function App() {
   const [activeView, setActiveView] = useState(() => {
     return new URLSearchParams(window.location.search).get('view') === 'devops' ? 'devops' : 'app';
   });
+  const [activeTab, setActiveTab] = useState('import');
   const [showHelpModal, setShowHelpModal] = useState(false);
+
   const [excelState, setExcelState] = useState({
     connected: false,
     fileName: '',
@@ -44,6 +79,13 @@ export function App() {
     yearStr: '2026'
   });
 
+  const [auditResult, setAuditResult] = useState(null);
+  const [backups, setBackups] = useState([]);
+  const [consumableRules, setConsumableRules] = useState(() => getConsumableRules());
+  const [restoringId, setRestoringId] = useState(null);
+  const [undoing, setUndoing] = useState(false);
+  const [repairingFormatting, setRepairingFormatting] = useState(false);
+
   const [loadingExcel, setLoadingExcel] = useState(false);
   const [excelError, setExcelError] = useState('');
 
@@ -57,7 +99,21 @@ export function App() {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
 
-  // Monitorizare automată a noilor versiuni lansate pe server
+  const [theme, setTheme] = useState(() => localStorage.getItem('bocas_theme') || 'light');
+
+  const refreshBackups = useCallback(async () => {
+    try {
+      const list = await listBackups();
+      setBackups(list);
+    } catch (err) {
+      console.warn('Nu s-au putut încărca backup-urile locale:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshBackups();
+  }, [refreshBackups]);
+
   useEffect(() => {
     const cleanup = initUpdateManager(() => {
       setHasUpdate(true);
@@ -66,32 +122,11 @@ export function App() {
     return cleanup;
   }, []);
 
-  // Dark / Light Theme state cu persistență în localStorage
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('bocas_theme') || 'light';
-  });
-
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('bocas_theme', theme);
   }, [theme]);
 
-  const [activeLiveTab, setActiveLiveTab] = useState('Gestiune');
-
-  const handleViewGestiune = () => {
-    setActiveLiveTab('Gestiune');
-    const el = document.getElementById('live-excel-explorer');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleToggleTheme = () => {
-    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
-  // Scurtătură secretă rezervată exclusiv pentru administrator (Ctrl + Shift + D sau Cmd + Shift + D)
-  // Nu este afișat niciun buton vizibil în interfața clientului
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
@@ -103,8 +138,44 @@ export function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Clientul își alege singur fișierul Excel la prima utilizare prin butonul de conectare.
-  // Nu se mai forțează automat niciun fișier predefinit pe ecran.
+  const syncWorkbookState = useCallback((workbook, analysis, extras = {}) => {
+    const audit = auditWorkbookIntegrity(workbook);
+    setAuditResult(audit);
+    setExcelState((prev) => ({
+      ...prev,
+      ...extras,
+      connected: true,
+      workbook,
+      gestiuneSheetName: analysis.gestiuneSheetName,
+      lastNirSheetName: analysis.lastNirSheetName,
+      nirSheetsCount: analysis.nirSheetsCount,
+      sheetsList: analysis.sheetsList,
+      existingInvoices: analysis.existingInvoices,
+      maxNirNum: analysis.maxNirNum,
+      nextNirNum: analysis.nextNirNum,
+      maxCod: analysis.maxCod,
+      nextCod: analysis.nextCod,
+      lastGestiuneRow: analysis.lastGestiuneRow,
+      monthStr: analysis.monthStr,
+      yearStr: analysis.yearStr
+    }));
+    return audit;
+  }, []);
+
+  const createSafetyBackup = async (reason, nirLabel = '') => {
+    if (!excelState.workbook) return;
+    try {
+      const preBuffer = await excelState.workbook.xlsx.writeBuffer();
+      await saveWorkbookBackup(preBuffer, {
+        fileName: excelState.fileName || 'Registru_Gestiune.xlsx',
+        reason,
+        nirLabel
+      });
+      await refreshBackups();
+    } catch (err) {
+      console.warn('Backup automat nereușit:', err);
+    }
+  };
 
   // 1. Connect Local Excel File
   const handleConnectExcel = async () => {
@@ -119,28 +190,14 @@ export function App() {
       }
 
       const analysis = await analyzeExcelWorkbook(fileData.buffer);
-      setExcelState({
-        connected: true,
+      syncWorkbookState(analysis.workbook, analysis, {
         fileName: fileData.fileName,
-        workbook: analysis.workbook,
         fileHandle: fileData.handle,
         isLocalApi: Boolean(fileData.isLocalApi),
-        isNativeHandle: Boolean(fileData.isNativeHandle),
-        gestiuneSheetName: analysis.gestiuneSheetName,
-        lastNirSheetName: analysis.lastNirSheetName,
-        nirSheetsCount: analysis.nirSheetsCount,
-        sheetsList: analysis.sheetsList,
-        existingInvoices: analysis.existingInvoices,
-        maxNirNum: analysis.maxNirNum,
-        nextNirNum: analysis.nextNirNum,
-        maxCod: analysis.maxCod,
-        nextCod: analysis.nextCod,
-        lastGestiuneRow: analysis.lastGestiuneRow,
-        monthStr: analysis.monthStr,
-        yearStr: analysis.yearStr
+        isNativeHandle: Boolean(fileData.isNativeHandle)
       });
-      setActiveLiveTab(analysis.gestiuneSheetName || 'Gestiune');
       setSuccessResult(null);
+      setErrorMsg('');
     } catch (err) {
       console.error(err);
       recordIncident('connect_excel', err.message, { stack: err.stack, fileName: fileData?.fileName || fileData?.handle?.name }, 'CRITIC');
@@ -150,10 +207,10 @@ export function App() {
     }
   };
 
-  // 2. Handle Invoices Dropped
+  // 2. Handle Invoices Dropped (.zip SPV, .xml, .pdf)
   const handleFilesSelected = async (files) => {
     if (!excelState.connected) {
-      setErrorMsg('Te rugăm să conectezi mai întâi registrul Excel de gestiune la Pasul 1.');
+      setErrorMsg('Conectează mai întâi registrul Excel de gestiune din bara laterală din stânga.');
       return;
     }
 
@@ -161,48 +218,61 @@ export function App() {
     setErrorMsg('');
     const parsedList = [];
     const allInvoicesToCheck = [...(excelState.existingInvoices || [])];
+    const currentRules = getConsumableRules();
 
     try {
       for (const file of files) {
         const buffer = await file.arrayBuffer();
-        let parsedData = null;
+        const lower = file.name.toLowerCase();
+        let extracted = [];
 
-        if (file.name.toLowerCase().endsWith('.xml')) {
+        if (lower.endsWith('.zip')) {
+          extracted = await parseInvoiceZip(buffer, file.name);
+        } else if (lower.endsWith('.xml')) {
           const text = new TextDecoder('utf-8').decode(buffer);
-          parsedData = parseInvoiceXml(text);
-        } else if (file.name.toLowerCase().endsWith('.pdf')) {
-          parsedData = await parseInvoicePdf(buffer);
+          const parsed = parseInvoiceXml(text);
+          if (parsed) {
+            parsed.originalFileName = file.name;
+            extracted = [parsed];
+          }
+        } else if (lower.endsWith('.pdf')) {
+          const parsed = await parseInvoicePdf(buffer);
+          if (parsed) {
+            parsed.originalFileName = file.name;
+            extracted = [parsed];
+          }
         }
 
-        if (parsedData) {
-          parsedData.originalFileName = file.name;
-          // Duplicate verification against existing NIR sheets and earlier files in this batch (by number & products):
-          const totalVal = (parsedData.items || []).reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0) || parsedData.totalInvoice || 0;
+        for (const parsedData of extracted) {
+          const itemsWithRules = applyConsumableRules(parsedData.items || [], currentRules);
+          const totalVal = itemsWithRules.reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0) || parsedData.totalInvoice || 0;
           const dupCheck = checkInvoiceDuplicate(
             allInvoicesToCheck,
             parsedData.invoiceNumber,
             parsedData.supplierName,
-            parsedData.items,
+            itemsWithRules,
             totalVal,
             parsedData.invoiceDate
           );
-          parsedData.duplicateWarning = dupCheck;
-          parsedList.push(parsedData);
 
-          // Add to tracked invoices so duplicates within the same batch are also caught
+          parsedList.push({
+            ...parsedData,
+            items: itemsWithRules,
+            duplicateWarning: dupCheck
+          });
+
           allInvoicesToCheck.push({
-            sheetName: `Lotul curent (${file.name})`,
+            sheetName: `Lotul curent (${parsedData.originalFileName || file.name})`,
             invoiceNumber: parsedData.invoiceNumber,
             supplierName: parsedData.supplierName,
             invoiceDate: parsedData.invoiceDate,
-            items: parsedData.items,
+            items: itemsWithRules,
             totalNir: totalVal
           });
         }
       }
 
       if (parsedList.length > 0) {
-        // Open first invoice in review modal, queue the rest
         setCurrentReviewInvoice(parsedList[0]);
         setInvoiceQueue(parsedList.slice(1));
       } else {
@@ -217,43 +287,102 @@ export function App() {
     }
   };
 
-  // 3. Review Modal Item Actions
+  // 3. Review Modal Actions
+  const handleHeaderChange = (field, value) => {
+    setCurrentReviewInvoice((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, [field]: value };
+      const totalVal = (updated.items || []).reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0) || updated.totalInvoice || 0;
+      updated.duplicateWarning = checkInvoiceDuplicate(
+        excelState.existingInvoices || [],
+        updated.invoiceNumber,
+        updated.supplierName,
+        updated.items,
+        totalVal,
+        updated.invoiceDate
+      );
+      return updated;
+    });
+  };
+
   const handleItemToggle = (itemId) => {
-    if (!currentReviewInvoice) return;
-    setCurrentReviewInvoice(prev => ({
-      ...prev,
-      items: prev.items.map(item =>
-        item.id === itemId ? { ...item, selected: !item.selected } : item
-      )
-    }));
+    setCurrentReviewInvoice((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === itemId ? { ...item, selected: !item.selected, autoExcluded: false } : item
+        )
+      };
+    });
   };
 
   const handleItemDelete = (itemId) => {
-    if (!currentReviewInvoice) return;
-    setCurrentReviewInvoice(prev => ({
-      ...prev,
-      items: prev.items.filter(item => item.id !== itemId)
-    }));
+    setCurrentReviewInvoice((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: prev.items.filter((item) => item.id !== itemId)
+      };
+    });
   };
 
   const handleItemChange = (itemId, field, value) => {
-    if (!currentReviewInvoice) return;
-    setCurrentReviewInvoice(prev => ({
-      ...prev,
-      items: prev.items.map(item => {
-        if (item.id === itemId) {
-          const updated = { ...item, [field]: value };
-          if (field === 'quantity' || field === 'unitPrice') {
-            updated.totalWithoutVat = Number((updated.quantity * updated.unitPrice).toFixed(4));
+    setCurrentReviewInvoice((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: prev.items.map((item) => {
+          if (item.id === itemId) {
+            const updated = { ...item, [field]: value };
+            if (field === 'quantity' || field === 'unitPrice') {
+              updated.totalWithoutVat = Number((Number(updated.quantity || 0) * Number(updated.unitPrice || 0)).toFixed(4));
+            }
+            return updated;
           }
-          return updated;
-        }
-        return item;
-      })
-    }));
+          return item;
+        })
+      };
+    });
   };
 
-  // 4. Confirm & Write to Excel
+  const handleItemAdd = () => {
+    setCurrentReviewInvoice((prev) => {
+      if (!prev) return prev;
+      const nextId = prev.items.reduce((max, it) => Math.max(max, Number(it.id) || 0), 0) + 1;
+      return {
+        ...prev,
+        items: [
+          ...prev.items,
+          {
+            id: nextId,
+            name: 'Articol nou',
+            um: 'BUC.',
+            quantity: 1,
+            unitPrice: 0,
+            totalWithoutVat: 0,
+            selected: true,
+            autoExcluded: false
+          }
+        ]
+      };
+    });
+  };
+
+  const handleRememberConsumable = (itemName) => {
+    if (!itemName || !itemName.trim()) return;
+    const updatedRules = addConsumableRule(itemName.trim());
+    setConsumableRules(updatedRules);
+    setCurrentReviewInvoice((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: applyConsumableRules(prev.items, updatedRules)
+      };
+    });
+  };
+
+  // 4. Confirm & Write to Excel (with automatic backup)
   const handleConfirmNir = async (forceDuplicate = false) => {
     if (!currentReviewInvoice || !excelState.workbook) return;
 
@@ -261,43 +390,33 @@ export function App() {
     setErrorMsg('');
 
     try {
+      // Save automatic local backup BEFORE mutating workbook
+      await createSafetyBackup(
+        `Înainte de adăugare NIR ${excelState.nextNirNum}`,
+        `NIR ${excelState.nextNirNum}`
+      );
+
       const invoicePayload = {
         ...currentReviewInvoice,
         forceDuplicate: Boolean(forceDuplicate)
       };
 
-      // 1. Append NIR and update Gestiune
       const result = await processInvoiceIntoExcel(excelState.workbook, invoicePayload);
 
-      // 2. Save file on disk (in-place or download)
       const saveResult = await saveExcelFile(excelState.workbook, {
         handle: excelState.fileHandle,
         fileName: excelState.fileName,
         isLocalApi: excelState.isLocalApi
       });
 
-      // 3. Re-analyze workbook in-memory to increment NIR counter and Cod counter for subsequent invoices
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
-      setExcelState(prev => ({
-        ...prev,
-        gestiuneSheetName: reAnalysis.gestiuneSheetName,
-        lastNirSheetName: reAnalysis.lastNirSheetName,
-        nirSheetsCount: reAnalysis.nirSheetsCount,
-        sheetsList: reAnalysis.sheetsList,
-        existingInvoices: reAnalysis.existingInvoices,
-        maxNirNum: reAnalysis.maxNirNum,
-        nextNirNum: reAnalysis.nextNirNum,
-        maxCod: reAnalysis.maxCod,
-        nextCod: reAnalysis.nextCod,
-        lastGestiuneRow: reAnalysis.lastGestiuneRow
-      }));
+      syncWorkbookState(excelState.workbook, reAnalysis);
 
       setSuccessResult({
         ...result,
         ...saveResult
       });
 
-      // Advance to next queued invoice if any (re-checking duplicates against the updated workbook)
       if (invoiceQueue.length > 0) {
         const nextInv = invoiceQueue[0];
         const nextTotal = (nextInv.items || []).reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0) || nextInv.totalInvoice || 0;
@@ -344,15 +463,14 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
-  const [repairingFormatting, setRepairingFormatting] = useState(false);
-
   const handleRepairFormatting = async () => {
     if (!excelState.workbook) return;
     setRepairingFormatting(true);
     setErrorMsg('');
     try {
-      const fixedCount = repairAllWorkbookFormatting(excelState.workbook);
+      await createSafetyBackup('Înainte de reparare & aliniere format', 'Formatare');
 
+      const fixedCount = repairAllWorkbookFormatting(excelState.workbook);
       const saveResult = await saveExcelFile(excelState.workbook, {
         handle: excelState.fileHandle,
         fileName: excelState.fileName,
@@ -360,28 +478,17 @@ export function App() {
       });
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
-      setExcelState(prev => ({
-        ...prev,
-        gestiuneSheetName: reAnalysis.gestiuneSheetName,
-        lastNirSheetName: reAnalysis.lastNirSheetName,
-        nirSheetsCount: reAnalysis.nirSheetsCount,
-        sheetsList: reAnalysis.sheetsList,
-        existingInvoices: reAnalysis.existingInvoices,
-        maxNirNum: reAnalysis.maxNirNum,
-        nextNirNum: reAnalysis.nextNirNum,
-        maxCod: reAnalysis.maxCod,
-        nextCod: reAnalysis.nextCod
-      }));
+      syncWorkbookState(excelState.workbook, reAnalysis);
 
       setSuccessResult({
         nirSheetName: 'Toate Foile',
-        nextNirNum: excelState.nextNirNum,
+        nextNirNum: reAnalysis.nextNirNum,
         nirGestiuneCode: '',
         itemsAdded: 0,
         fileName: excelState.fileName,
         savedInPlace: saveResult?.savedInPlace,
-        title: 'Formatare Reparată și Aliniată cu Succes!',
-        customMessage: `Au fost aliniate la dreapta toate cifrele și mărite primele 2 rânduri de antet pe toate cele ${fixedCount} foi NIR și foaia Gestiune.`
+        title: 'Formatare reparată și aliniată cu succes!',
+        customMessage: `Au fost standardizate și curățate toate cele ${fixedCount} foi NIR și foaia Gestiune.`
       });
     } catch (err) {
       console.error(err);
@@ -391,108 +498,309 @@ export function App() {
     }
   };
 
+  const handleUndoLastNir = async () => {
+    if (!excelState.workbook || !excelState.maxNirNum) return;
+    const confirmed = window.confirm(
+      `Sigur dorești să anulezi NIR ${excelState.maxNirNum}?\n\n` +
+      `Se va șterge foaia "${excelState.lastNirSheetName}" și rândurile aferente din Gestiune.\n` +
+      `O copie de backup se salvează automat înainte de ștergere.`
+    );
+    if (!confirmed) return;
+
+    setUndoing(true);
+    setErrorMsg('');
+    try {
+      await createSafetyBackup(`Înainte de anulare NIR ${excelState.maxNirNum}`, `Undo NIR ${excelState.maxNirNum}`);
+
+      const undoRes = undoLastNir(excelState.workbook);
+      const saveResult = await saveExcelFile(excelState.workbook, {
+        handle: excelState.fileHandle,
+        fileName: excelState.fileName,
+        isLocalApi: excelState.isLocalApi
+      });
+
+      const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
+      syncWorkbookState(excelState.workbook, reAnalysis);
+
+      setSuccessResult({
+        nirSheetName: undoRes.removedNirSheet,
+        fileName: excelState.fileName,
+        savedInPlace: saveResult?.savedInPlace,
+        title: `${undoRes.removedNirSheet} a fost anulat cu succes!`,
+        customMessage: `Au fost eliminate ${undoRes.removedGestiuneRows} poziții din Gestiune (cod ${undoRes.removedGestiuneCode}) și actualizate formulele TOTAL.`
+      });
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(`Eroare la anularea ultimului NIR: ${err.message}`);
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  const handleRestoreBackup = async (backupId) => {
+    const snap = await getBackupById(backupId);
+    if (!snap || !snap.buffer) return;
+
+    const confirmed = window.confirm(
+      `Restaurezi backup-ul „${snap.reason}” (${snap.fileName})?\n` +
+      `Registrul curent va fi înlocuit cu această versiune.`
+    );
+    if (!confirmed) return;
+
+    setRestoringId(backupId);
+    setErrorMsg('');
+    try {
+      const analysis = await analyzeExcelWorkbook(snap.buffer);
+      let saveResult = { savedInPlace: false, fileName: snap.fileName };
+      if (excelState.connected && (excelState.isLocalApi || excelState.isNativeHandle)) {
+        saveResult = await saveRawExcelBuffer(snap.buffer, {
+          handle: excelState.fileHandle,
+          fileName: excelState.fileName || snap.fileName,
+          isLocalApi: excelState.isLocalApi
+        });
+      }
+
+      syncWorkbookState(analysis.workbook, analysis, {
+        fileName: excelState.fileName || snap.fileName
+      });
+
+      setSuccessResult({
+        fileName: excelState.fileName || snap.fileName,
+        savedInPlace: saveResult?.savedInPlace,
+        title: 'Backup restaurat cu succes!',
+        customMessage: `A fost încărcată versiunea „${snap.reason}” (${analysis.nirSheetsCount} NIR-uri).`
+      });
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(`Eroare la restaurarea backup-ului: ${err.message}`);
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const handleDownloadBackup = async (backupId) => {
+    const snap = await getBackupById(backupId);
+    if (!snap || !snap.buffer) return;
+    const blob = new Blob([snap.buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BACKUP_${snap.createdAt.slice(0, 16).replace(/[:T]/g, '-')}_${snap.fileName}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const handleViewSheet = (sheetName) => {
     if (!excelState.workbook) return;
     const nirData = getNirSheetContent(excelState.workbook, sheetName);
     setInspectedNir(nirData);
   };
 
-  return (
-    <div className={styles.appWrapper}>
-      <Header
-        excelConnected={excelState.connected}
-        excelFileName={excelState.fileName}
-        nextNir={excelState.nextNirNum}
-        nextCod={excelState.nextCod}
-        onOpenHelp={() => setShowHelpModal(true)}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        hasUpdate={hasUpdate}
-        onOpenUpdateModal={() => setShowUpdateModal(true)}
-      />
-
-      {activeView === 'devops' ? (
-        <DevOpsMonitor 
+  if (activeView === 'devops') {
+    return (
+      <div className={styles.devopsShell}>
+        <DevOpsMonitor
           excelState={excelState}
           onBackToApp={() => setActiveView('app')}
         />
-      ) : (
-        <main className={styles.mainContent}>
-        <SuccessBanner
-          result={successResult}
-          onDismiss={() => setSuccessResult(null)}
+      </div>
+    );
+  }
+
+  const recentNirs = (auditResult?.nirSummaries || []).slice(0, 5);
+
+  return (
+    <div className={styles.shell}>
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        excelState={excelState}
+        loadingExcel={loadingExcel}
+        excelError={excelError}
+        auditResult={auditResult}
+        backupsCount={backups.length}
+        onConnectExcel={handleConnectExcel}
+        onDownloadExcel={handleDownloadExcel}
+      />
+
+      <div className={styles.workspace}>
+        <Header
+          sectionTitle={SECTION_TITLES[activeTab] || 'Import Facturi'}
+          excelConnected={excelState.connected}
+          yearStr={excelState.yearStr}
+          monthStr={excelState.monthStr}
+          nextNir={excelState.nextNirNum}
+          nextCod={excelState.nextCod}
+          onOpenHelp={() => setShowHelpModal(true)}
+          theme={theme}
+          onToggleTheme={() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))}
+          hasUpdate={hasUpdate}
+          onOpenUpdateModal={() => setShowUpdateModal(true)}
         />
 
-        {errorMsg && (
-          <div className={styles.errorBanner}>
-            <span>{errorMsg}</span>
-            <button onClick={() => setErrorMsg('')}>✕</button>
-          </div>
-        )}
+        <main className={`${styles.mainContent} no-print`}>
+          <SuccessBanner
+            result={successResult}
+            onDismiss={() => setSuccessResult(null)}
+          />
 
-        <ExcelConnector
-          excelState={excelState}
-          onConnectExcel={handleConnectExcel}
-          onDownloadExcel={handleDownloadExcel}
-          onViewSheet={handleViewSheet}
-          onViewGestiune={handleViewGestiune}
-          onRepairFormatting={handleRepairFormatting}
-          repairing={repairingFormatting}
-          loading={loadingExcel}
-          error={excelError}
-        />
-
-        <DropZone
-          onFilesSelected={handleFilesSelected}
-          disabled={!excelState.connected}
-          processing={processingInvoice}
-        />
-
-        {/* Quick Instructions Card - Apare DOAR pana cand clientul conecteaza Excel-ul */}
-        {!excelState.connected && (
-          <section className={styles.helpCard}>
-            <div className={styles.helpIcon}>
-              <HelpCircle size={22} color="var(--primary)" />
+          {errorMsg && (
+            <div className={styles.errorBanner}>
+              <span>{errorMsg}</span>
+              <button type="button" onClick={() => setErrorMsg('')}>✕</button>
             </div>
-            <div>
-              <h4 className={styles.helpTitle}>Cum funcționează?</h4>
-              <ol className={styles.helpList}>
-                <li>La <strong>Pasul 1</strong>, alegi fișierul Excel de gestiune din calculatorul tău (apeși butonul <em>Alege Fișierul Excel</em>). Poți apăsa pe oricare NIR din listă pentru a-l vizualiza sau descărca direct.</li>
-                <li>La <strong>Pasul 2</strong>, tragi factura proaspăt descărcată (PDF sau XML e-Factura).</li>
-                <li>Aplicația deschide automat ecranul de <strong>Verificare NIR</strong>. Debifezi consumabilele (pungi, pietre polizor) care nu merg pe stoc.</li>
-                <li>Apeși <strong>„Trimite în Excel”</strong> → fișierul se actualizează instant pe calculator cu noul tab de NIR și rândurile din Gestiune.</li>
-              </ol>
+          )}
+
+          {activeTab === 'import' && (
+            <div className={styles.importStack}>
+              <DropZone
+                onFilesSelected={handleFilesSelected}
+                disabled={!excelState.connected}
+                processing={processingInvoice}
+              />
+
+              {excelState.connected && auditResult && (
+                <div
+                  className={auditResult.ok && auditResult.issues.length === 0 ? styles.healthOk : styles.healthWarn}
+                  onClick={() => setActiveTab('maintenance')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className={styles.healthLeft}>
+                    {auditResult.ok && auditResult.issues.length === 0 ? (
+                      <ShieldCheck size={18} />
+                    ) : (
+                      <AlertTriangle size={18} />
+                    )}
+                    <span>
+                      {auditResult.ok && auditResult.issues.length === 0
+                        ? `Registru verificat: ${auditResult.totalNirs} NIR-uri • ${auditResult.totalGestiuneProducts} poziții • 0 neconcordanțe`
+                        : `Audit registru: ${auditResult.issues.length} observații detectate — apasă pentru detalii și reparații`}
+                    </span>
+                  </div>
+                  <span className={styles.healthLink}>
+                    Backup &amp; Audit <ArrowRight size={14} />
+                  </span>
+                </div>
+              )}
+
+              {excelState.connected && recentNirs.length > 0 && (
+                <section className={styles.recentCard}>
+                  <div className={styles.recentHeader}>
+                    <h3>Activitate recentă</h3>
+                    <button
+                      type="button"
+                      className={styles.textLinkBtn}
+                      onClick={() => setActiveTab('archive')}
+                    >
+                      Vezi toate ({auditResult?.totalNirs || recentNirs.length}) <ArrowRight size={13} />
+                    </button>
+                  </div>
+                  <div className={styles.recentList}>
+                    {recentNirs.map((s) => (
+                      <div key={s.sheetName} className={styles.recentRow}>
+                        <div className={styles.recentMain}>
+                          <strong className="tabularNums">NIR {s.nirNumber}</strong>
+                          <span className={styles.recentSep}>•</span>
+                          <span className={styles.recentSupplier}>{s.supplierName || '—'}</span>
+                          <span className={styles.recentMeta}>
+                            {s.itemsCount} poz. • {s.invoiceDate || '—'}
+                          </span>
+                        </div>
+                        <div className={styles.recentRight}>
+                          <strong className="tabularNums">{s.nirTotal.toFixed(2)} lei</strong>
+                          <button
+                            type="button"
+                            className={styles.miniViewBtn}
+                            onClick={() => handleViewSheet(s.sheetName)}
+                          >
+                            <Eye size={13} /> Vezi / Print
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {!excelState.connected && (
+                <section className={styles.helpCard}>
+                  <div className={styles.helpIcon}>
+                    <HelpCircle size={20} />
+                  </div>
+                  <div>
+                    <h4 className={styles.helpTitle}>Cum începi?</h4>
+                    <ol className={styles.helpList}>
+                      <li>Din bara laterală stânga, apasă <strong>Alege Fișierul Excel</strong> și selectează registrul tău <code>.xlsx</code>.</li>
+                      <li>Trage aici una sau mai multe facturi (<strong>.zip</strong> din SPV ANAF, <strong>.xml</strong> sau <strong>.pdf</strong>).</li>
+                      <li>Verifică și debifează consumabilele — poți edita și furnizorul, nr. facturii, data sau adăuga linii manual.</li>
+                      <li>Apeși <strong>Trimite în Excel</strong> — se salvează automat un <strong>backup local</strong> înainte de fiecare modificare.</li>
+                    </ol>
+                  </div>
+                </section>
+              )}
             </div>
-          </section>
-        )}
+          )}
 
-        {/* Live Excel Explorer to view Gestiune and all NIRs without needing Excel installed */}
-        <LiveExcelExplorer
-          excelState={excelState}
-          onDownloadExcel={handleDownloadExcel}
-          onRepairFormatting={handleRepairFormatting}
-          repairing={repairingFormatting}
-          activeTab={activeLiveTab}
-          onTabChange={setActiveLiveTab}
-        />
-      </main>
-      )}
+          {activeTab === 'gestiune' && (
+            <GestiuneView
+              excelState={excelState}
+              onDownloadExcel={handleDownloadExcel}
+              onConnectExcel={handleConnectExcel}
+            />
+          )}
 
-      {/* Review & Edit Modal for incoming invoice */}
+          {activeTab === 'archive' && (
+            <NirArchiveView
+              excelState={excelState}
+              auditResult={auditResult}
+              onViewSheet={handleViewSheet}
+              onUndoLastNir={handleUndoLastNir}
+              undoing={undoing}
+              onConnectExcel={handleConnectExcel}
+            />
+          )}
+
+          {activeTab === 'maintenance' && (
+            <MaintenanceView
+              excelState={excelState}
+              auditResult={auditResult}
+              backups={backups}
+              consumableRules={consumableRules}
+              repairing={repairingFormatting}
+              restoringId={restoringId}
+              onRepairFormatting={handleRepairFormatting}
+              onRestoreBackup={handleRestoreBackup}
+              onDownloadBackup={handleDownloadBackup}
+              onAddConsumableRule={(kw) => setConsumableRules(addConsumableRule(kw))}
+              onRemoveConsumableRule={(kw) => setConsumableRules(removeConsumableRule(kw))}
+              onResetConsumableRules={() => setConsumableRules(resetConsumableRules())}
+            />
+          )}
+        </main>
+      </div>
+
       {currentReviewInvoice && (
         <NirReviewModal
           invoiceData={currentReviewInvoice}
           excelState={excelState}
+          queueCount={invoiceQueue.length}
+          onHeaderChange={handleHeaderChange}
           onItemToggle={handleItemToggle}
           onItemDelete={handleItemDelete}
           onItemChange={handleItemChange}
+          onItemAdd={handleItemAdd}
+          onRememberConsumable={handleRememberConsumable}
           onConfirm={handleConfirmNir}
           onCancel={handleCancelReview}
           saving={savingNir}
         />
       )}
 
-      {/* Inspector Modal for existing NIR sheets in Excel */}
       {inspectedNir && (
         <NirViewModal
           nirData={inspectedNir}
@@ -500,13 +808,11 @@ export function App() {
         />
       )}
 
-      {/* Ghid de Utilizare & Modal de Ajutor cu butonul ? */}
       <InstructionsModal
         isOpen={showHelpModal}
         onClose={() => setShowHelpModal(false)}
       />
 
-      {/* Notificare de Actualizare Versiune Nouă (PWA / Web) */}
       <UpdateModal
         isOpen={showUpdateModal}
         onClose={() => setShowUpdateModal(false)}

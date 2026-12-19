@@ -70,9 +70,7 @@ export async function openLocalExcelFile() {
   });
 }
 
-export async function saveExcelFile(workbook, fileState) {
-  const buffer = await workbook.xlsx.writeBuffer();
-
+export async function saveRawExcelBuffer(buffer, fileState) {
   // 1. If connected via local API endpoint (during local dev / PC testing), write directly to disk!
   if (fileState?.isLocalApi) {
     try {
@@ -127,4 +125,9 @@ export async function saveExcelFile(workbook, fileState) {
     fileName: a.download,
     methodText: 'Descărcat automat în folderul Downloads'
   };
+}
+
+export async function saveExcelFile(workbook, fileState) {
+  const buffer = await workbook.xlsx.writeBuffer();
+  return saveRawExcelBuffer(buffer, fileState);
 }

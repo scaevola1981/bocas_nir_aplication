@@ -8,10 +8,14 @@ import { pathToFileURL } from 'node:url';
 // so tests run in ~1-2 seconds instead of traversing node_modules/exceljs/lib/.
 if (typeof module.registerHooks === 'function') {
   const excelMinUrl = pathToFileURL(path.resolve('./node_modules/exceljs/dist/exceljs.min.js')).href;
+  const jszipMinUrl = pathToFileURL(path.resolve('./node_modules/jszip/dist/jszip.min.js')).href;
   module.registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier === 'exceljs') {
         return { url: excelMinUrl, shortCircuit: true };
+      }
+      if (specifier === 'jszip') {
+        return { url: jszipMinUrl, shortCircuit: true };
       }
       return nextResolve(specifier, context);
     }
@@ -19,8 +23,11 @@ if (typeof module.registerHooks === 'function') {
 }
 
 const { default: ExcelJS } = await import('exceljs');
+const { default: JSZip } = await import('jszip');
 const { cleanSupplierName, parseInvoiceXml } = await import('../src/services/xmlParser.js');
+const { parseInvoiceZip } = await import('../src/services/zipParser.js');
 const { parseRoNumber } = await import('../src/services/pdfParser.js');
+const { applyConsumableRules } = await import('../src/services/consumablesStore.js');
 const {
   analyzeExcelWorkbook,
   analyzeWorkbookInstance,
@@ -28,7 +35,9 @@ const {
   processInvoiceIntoExcel,
   getNirSheetContent,
   getNirTableBounds,
-  repairAllWorkbookFormatting
+  repairAllWorkbookFormatting,
+  auditWorkbookIntegrity,
+  undoLastNir
 } = await import('../src/services/excelEngine.js');
 
 function createSeedWorkbook() {
@@ -333,4 +342,113 @@ test('excelEngine handles NIR > 22 items, prevents duplication, cleans legacy sh
   assert.equal(legacy18.getCell('F38').value.formula, "F37+'Nir 17'!F38");
   assert.equal(legacy18.getCell('B39').value, null);
   assert.equal(legacy18.getCell('B40').value, null);
+});
+
+test('parseInvoiceZip extracts UBL invoice XML and ignores SPV signature XML', async () => {
+  const zip = new JSZip();
+  zip.file('semnatura_12345.xml', '<?xml version="1.0"?><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"></ds:Signature>');
+  zip.file(
+    '12345.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+    <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+             xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+             xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:ID>ZIP-9001</cbc:ID>
+      <cbc:IssueDate>2026-12-10</cbc:IssueDate>
+      <cac:AccountingSupplierParty>
+        <cac:Party><cac:PartyName><cbc:Name>S.C. FISCHER EXEMPLU S.R.L.</cbc:Name></cac:PartyName></cac:Party>
+      </cac:AccountingSupplierParty>
+      <cac:LegalMonetaryTotal>
+        <cbc:TaxExclusiveAmount currencyID="RON">300.00</cbc:TaxExclusiveAmount>
+      </cac:LegalMonetaryTotal>
+      <cac:InvoiceLine>
+        <cbc:InvoicedQuantity unitCode="H87">3</cbc:InvoicedQuantity>
+        <cbc:LineExtensionAmount currencyID="RON">300.00</cbc:LineExtensionAmount>
+        <cac:Item><cbc:Name>Diblu test</cbc:Name></cac:Item>
+        <cac:Price><cbc:PriceAmount currencyID="RON">100.00</cbc:PriceAmount></cac:Price>
+      </cac:InvoiceLine>
+    </Invoice>`
+  );
+  const buffer = await zip.generateAsync({ type: 'uint8array' });
+  const invoices = await parseInvoiceZip(buffer, 'spv_export.zip');
+  assert.equal(invoices.length, 1);
+  assert.equal(invoices[0].supplierName, 'FISCHER EXEMPLU');
+  assert.equal(invoices[0].invoiceNumber, 'ZIP-9001');
+  assert.equal(invoices[0].totalInvoice, 300);
+  assert.equal(invoices[0].sourceFormat, 'SPV ZIP (XML)');
+});
+
+test('applyConsumableRules auto-excludes matching consumables case- and diacritic-insensitively', () => {
+  const items = [
+    { id: 1, name: 'Teava cupru 18mm', selected: true },
+    { id: 2, name: 'Pungă transport biodegradabilă', selected: true },
+    { id: 3, name: 'Taxă verde DEEE', selected: true }
+  ];
+  const processed = applyConsumableRules(items, ['PUNGA', 'TAXA VERDE']);
+  assert.equal(processed[0].selected, true);
+  assert.equal(processed[0].autoExcluded, false);
+  assert.equal(processed[1].selected, false);
+  assert.equal(processed[1].autoExcluded, true);
+  assert.equal(processed[2].selected, false);
+  assert.equal(processed[2].autoExcluded, true);
+});
+
+test('auditWorkbookIntegrity verifies clean workbooks and catches mismatches/duplicates/overflow', async () => {
+  const wb = createSeedWorkbook();
+  await processInvoiceIntoExcel(wb, {
+    supplierName: 'FURNIZOR EXEMPLU 15',
+    invoiceNumber: 'FACT-015',
+    invoiceDate: '02,11,2026',
+    items: [
+      { id: 1, name: 'Articol A', um: 'BUC.', quantity: 2, unitPrice: 50, totalWithoutVat: 100, selected: true }
+    ]
+  });
+
+  const cleanAudit = auditWorkbookIntegrity(wb);
+  assert.equal(cleanAudit.ok, true);
+  assert.equal(cleanAudit.issues.length, 0);
+  assert.equal(cleanAudit.totalNirs, 2);
+  assert.equal(cleanAudit.totalGestiuneProducts, 6);
+
+  // Introduce mismatch in NIR 15 total + duplicate product code in Gestiune + stale row below TOTAL
+  const ws15 = wb.getWorksheet('Nir 15');
+  ws15.getCell('F15').value = { formula: 'D15*E15', result: 250 };
+  ws15.getCell('B39').value = 'Stale row';
+  const g = wb.getWorksheet('Gestiune');
+  g.getCell('B10').value = '17801'; // duplicate of row 5
+
+  const badAudit = auditWorkbookIntegrity(wb);
+  assert.equal(badAudit.ok, false);
+  const codes = badAudit.issues.map((i) => i.code);
+  assert.ok(codes.includes('TOTAL_MISMATCH'));
+  assert.ok(codes.includes('DUPLICATE_COD'));
+  assert.ok(codes.includes('OVERFLOW_RESIDUE'));
+});
+
+test('undoLastNir removes latest NIR sheet and matching Gestiune rows and updates TOTAL formulas', async () => {
+  const wb = createSeedWorkbook();
+  await processInvoiceIntoExcel(wb, {
+    supplierName: 'FURNIZOR EXEMPLU 15',
+    invoiceNumber: 'FACT-015',
+    invoiceDate: '02,11,2026',
+    items: [
+      { id: 1, name: 'Articol 15-1', um: 'BUC.', quantity: 1, unitPrice: 10, totalWithoutVat: 10, selected: true },
+      { id: 2, name: 'Articol 15-2', um: 'BUC.', quantity: 2, unitPrice: 20, totalWithoutVat: 40, selected: true }
+    ]
+  });
+
+  assert.equal(analyzeWorkbookInstance(wb).maxNirNum, 15);
+  const undoRes = undoLastNir(wb);
+  assert.equal(undoRes.removedNirSheet, 'Nir 15');
+  assert.equal(undoRes.removedNirNum, 15);
+  assert.equal(undoRes.removedGestiuneRows, 2);
+  assert.equal(wb.getWorksheet('Nir 15'), undefined);
+
+  const after = analyzeWorkbookInstance(wb);
+  assert.equal(after.maxNirNum, 14);
+  assert.equal(after.nextNirNum, 15);
+
+  const auditAfter = auditWorkbookIntegrity(wb);
+  assert.equal(auditAfter.ok, true);
+  assert.equal(auditAfter.totalGestiuneProducts, 5);
 });

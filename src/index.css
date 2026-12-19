@@ -1,59 +1,54 @@
 :root {
-  /* Core Colors */
+  /* Clean Accounting Design System — Light Mode */
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-light: #eff6ff;
-  --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  --primary-neu-shadow: 5px 5px 14px rgba(37, 99, 235, 0.4), -3px -3px 8px rgba(255, 255, 255, 0.85);
+  --primary-soft: #eff6ff;
+  --primary-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --primary-neu-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
 
   --success: #16a34a;
   --success-light: #f0fdf4;
-  --success-gradient: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
-  --success-neu-shadow: 5px 5px 14px rgba(22, 163, 74, 0.4), -3px -3px 8px rgba(255, 255, 255, 0.85);
+  --success-soft: #f0fdf4;
+  --success-gradient: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  --success-neu-shadow: 0 2px 6px rgba(22, 163, 74, 0.22);
 
   --warning: #d97706;
   --warning-light: #fffbeb;
+  --warning-soft: #fffbeb;
   --danger: #dc2626;
   --danger-light: #fef2f2;
+  --danger-soft: #fef2f2;
 
-  /* Neumorphic 2.0 & Neo-Skeuomorphic Palette - Darker Slate Contrast */
-  --bg-main: #d3dbe6;
-  --bg-card: #eef2f7;
-  --bg-convex: linear-gradient(145deg, #f8faff, #e2e8f2);
-  --bg-concave: linear-gradient(145deg, #e2e8f2, #f8faff);
-  --bg-panel: #e5ecf5;
+  /* Crisp Flat Surfaces */
+  --bg-main: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-convex: #f8fafc;
+  --bg-concave: #f1f5f9;
+  --bg-panel: #f8fafc;
 
-  /* High-Contrast Floating Tactile 3D Shadows */
-  --neu-flat: 
-    0 18px 40px -10px rgba(140, 160, 185, 0.45),
-    10px 14px 28px #abbacb,
-    -10px -10px 26px rgba(255, 255, 255, 1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  /* Subtle Elevation Shadows (replaces heavy neumorphism) */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.14);
 
-  --neu-flat-hover: 
-    0 26px 50px -10px rgba(130, 150, 180, 0.55),
-    14px 18px 36px #9fabbe,
-    -12px -12px 30px rgba(255, 255, 255, 1),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+  /* Backwards-compatible shadow aliases */
+  --neu-flat: var(--shadow-sm);
+  --neu-flat-hover: 0 8px 20px rgba(15, 23, 42, 0.09);
+  --neu-flat-sm: var(--shadow-xs);
+  --neu-flat-xs: var(--shadow-xs);
+  --neu-pressed: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+  --neu-pressed-deep: inset 0 2px 4px rgba(15, 23, 42, 0.08);
 
-  --neu-flat-sm: 
-    0 8px 20px -5px rgba(140, 160, 185, 0.4),
-    5px 7px 15px #b4c2d2,
-    -5px -5px 12px rgba(255, 255, 255, 0.95);
-
-  --neu-flat-xs: 
-    0 4px 10px -2px rgba(140, 160, 185, 0.3),
-    3px 4px 8px #b9c6d6,
-    -3px -3px 7px rgba(255, 255, 255, 0.9);
-
-  --neu-pressed: inset 4px 4px 9px #b4c0d0, inset -4px -4px 9px rgba(255, 255, 255, 0.9);
-  --neu-pressed-deep: inset 7px 7px 16px #abb8c9, inset -6px -6px 16px rgba(255, 255, 255, 0.95);
-
-  /* Bevels & Skeuomorphic Borders */
-  --neu-border: 1px solid rgba(255, 255, 255, 0.9);
-  --neu-border-subtle: 1px solid rgba(195, 208, 222, 0.6);
-  --border: #cad5e2;
-  --border-focus: #3b82f6;
+  /* Crisp 1px Borders */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-focus: #2563eb;
+  --neu-border: 1px solid #e2e8f0;
+  --neu-border-subtle: 1px solid #e2e8f0;
 
   /* Typography */
   --text-main: #0f172a;
@@ -61,241 +56,79 @@
   --text-muted: #64748b;
   --font-mono: 'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
-  /* Crisp Blue Border Button Design Tokens (referință foto utilizator) */
-  --btn-border-blue: #38bdf8;
-  --btn-border-hover: #ffffff;
-  --btn-text-blue: #0284c7;
-  --btn-bg-hover: #0284c7;
-  --btn-shadow-soft: 0 2px 8px rgba(56, 189, 248, 0.2), var(--neu-flat-xs);
-  --btn-shadow-hover: 0 4px 16px rgba(2, 132, 199, 0.4), var(--neu-flat-sm);
+  /* Buttons */
+  --btn-border-blue: #cbd5e1;
+  --btn-border-hover: #2563eb;
+  --btn-text-blue: #1e293b;
+  --btn-bg-hover: #2563eb;
+  --btn-shadow-soft: var(--shadow-xs);
+  --btn-shadow-hover: 0 2px 8px rgba(37, 99, 235, 0.25);
 
   /* Border Radii */
-  --radius-sm: 8px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
 }
 
-/* 🌙 Dark Mode - Pure Neumorphic 2.0 / Neo-Skeuomorphic Dark Palette cu Vibe de Floating */
+/* Dark Mode — Clean High-Contrast Accounting Slate */
 [data-theme="dark"] {
   --primary: #38bdf8;
   --primary-hover: #0ea5e9;
-  --primary-light: rgba(56, 189, 248, 0.15);
+  --primary-light: rgba(56, 189, 248, 0.12);
+  --primary-soft: rgba(56, 189, 248, 0.12);
   --primary-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  --primary-neu-shadow: 5px 5px 14px rgba(2, 132, 199, 0.5), -3px -3px 8px rgba(255, 255, 255, 0.05);
+  --primary-neu-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
 
   --success: #22c55e;
-  --success-light: rgba(34, 197, 94, 0.15);
+  --success-light: rgba(34, 197, 94, 0.12);
+  --success-soft: rgba(34, 197, 94, 0.12);
   --success-gradient: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-  --success-neu-shadow: 5px 5px 14px rgba(22, 163, 74, 0.4), -3px -3px 8px rgba(255, 255, 255, 0.05);
+  --success-neu-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
 
   --warning: #f59e0b;
-  --warning-light: rgba(245, 158, 11, 0.15);
-  --danger: #ef4444;
-  --danger-light: rgba(239, 68, 68, 0.15);
+  --warning-light: rgba(245, 158, 11, 0.14);
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --danger: #f87171;
+  --danger-light: rgba(239, 68, 68, 0.14);
+  --danger-soft: rgba(239, 68, 68, 0.14);
 
-  /* Neumorphic 2.0 Dark Palette - Deep Obsidian Slate cu contrast crescut */
-  --bg-main: #070c18;
-  --bg-card: #141e33;
-  --bg-convex: linear-gradient(145deg, #19253d, #101828);
-  --bg-concave: linear-gradient(145deg, #101828, #19253d);
-  --bg-panel: #0d1524;
+  --bg-main: #0b1120;
+  --bg-surface: #111827;
+  --bg-sidebar: #0f172a;
+  --bg-subtle: #1e293b;
+  --bg-card: #111827;
+  --bg-convex: #162033;
+  --bg-concave: #0f172a;
+  --bg-panel: #0f172a;
 
-  /* High-Elevation Floating Tactile 3D Shadows - Vibe de Floating */
-  --neu-flat: 
-    0 22px 48px -10px rgba(0, 0, 0, 0.92),
-    12px 18px 36px #02050b,
-    -10px -10px 28px rgba(50, 78, 120, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.65);
 
-  --neu-flat-hover: 
-    0 30px 64px -10px rgba(0, 0, 0, 0.96),
-    16px 24px 48px #010307,
-    -12px -12px 34px rgba(60, 92, 140, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --neu-flat: var(--shadow-sm);
+  --neu-flat-hover: 0 8px 22px rgba(0, 0, 0, 0.55);
+  --neu-flat-sm: var(--shadow-xs);
+  --neu-flat-xs: var(--shadow-xs);
+  --neu-pressed: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  --neu-pressed-deep: inset 0 2px 4px rgba(0, 0, 0, 0.45);
 
-  --neu-flat-sm: 
-    0 12px 26px -6px rgba(0, 0, 0, 0.8),
-    6px 8px 18px #02050b,
-    -5px -5px 14px rgba(50, 78, 120, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-
-  --neu-flat-xs: 
-    0 6px 14px -3px rgba(0, 0, 0, 0.7),
-    3px 4px 10px #02050b,
-    -3px -3px 8px rgba(50, 78, 120, 0.35);
-
-  --neu-pressed: inset 5px 5px 11px #040812, inset -5px -5px 11px rgba(50, 78, 120, 0.35);
-  --neu-pressed-deep: inset 8px 8px 22px #02050b, inset -7px -7px 22px rgba(50, 78, 120, 0.45);
-
-  /* Bevels & Skeuomorphic Borders */
-  --neu-border: 1px solid rgba(255, 255, 255, 0.12);
-  --neu-border-subtle: 1px solid rgba(255, 255, 255, 0.07);
-  --border: #25334d;
+  --border: #1f2937;
+  --border-strong: #334155;
   --border-focus: #38bdf8;
+  --neu-border: 1px solid #1f2937;
+  --neu-border-subtle: 1px solid #1f2937;
 
-  /* Typography */
   --text-main: #f8fafc;
   --text-sub: #cbd5e1;
   --text-muted: #94a3b8;
 
-  /* Crisp Blue Border Button Design Tokens */
-  --btn-border-blue: #38bdf8;
-  --btn-border-hover: #ffffff;
-  --btn-text-blue: #38bdf8;
+  --btn-border-blue: #334155;
+  --btn-border-hover: #38bdf8;
+  --btn-text-blue: #e2e8f0;
   --btn-bg-hover: #0284c7;
-  --btn-shadow-soft: 0 2px 8px rgba(56, 189, 248, 0.25), var(--neu-flat-xs);
-  --btn-shadow-hover: 0 4px 16px rgba(2, 132, 199, 0.45), var(--neu-flat-sm);
-}
-
-[data-theme="dark"] body {
-  background-color: var(--bg-main);
-  background-image:
-    radial-gradient(at 10% 10%, rgba(56, 189, 248, 0.08) 0px, transparent 40%),
-    radial-gradient(at 90% 90%, rgba(20, 30, 50, 0.9) 0px, transparent 50%),
-    linear-gradient(180deg, #070c18 0%, #050812 100%);
-}
-
-[data-theme="dark"] h1,
-[data-theme="dark"] h2,
-[data-theme="dark"] h3,
-[data-theme="dark"] h4 {
-  text-shadow: none !important;
-}
-
-[data-theme="dark"] input[type="text"],
-[data-theme="dark"] input[type="number"],
-[data-theme="dark"] select {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
-}
-
-[data-theme="dark"] .tactileBtn {
-  background: #172033;
-}
-
-[data-theme="dark"] table th {
-  background-color: #111827 !important;
-  color: #94a3b8 !important;
-  border-color: #232f45 !important;
-}
-
-[data-theme="dark"] table td {
-  border-color: #1e293b !important;
-  color: #f1f5f9 !important;
-}
-
-[data-theme="dark"] code {
-  background: #1e293b !important;
-  color: #38bdf8 !important;
-  border-color: #334155 !important;
-}
-
-[data-theme="dark"] [class*="badge"] {
-  background: #1e293b;
-  color: #f1f5f9;
-  border-color: #334155;
-  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-[data-theme="dark"] [class*="guideCard"] {
-  background: #131d2e !important;
-  border-color: #38bdf8 !important;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8) !important;
-}
-
-[data-theme="dark"] [class*="guideHeader"],
-[data-theme="dark"] [class*="guideFooter"] {
-  background: #0d1524 !important;
-  border-color: #232f45 !important;
-}
-
-[data-theme="dark"] [class*="stepBox"] {
-  background: #172033 !important;
-  border-color: #232f45 !important;
-}
-
-[data-theme="dark"] [class*="stepBox"] strong {
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] [class*="stepBox"] p {
-  color: #94a3b8 !important;
-}
-
-[data-theme="dark"] [class*="benefitNotice"] {
-  background: #0f233a !important;
-  border-color: #0369a1 !important;
-  color: #38bdf8 !important;
-}
-
-[data-theme="dark"] [class*="guideCloseBtn"] {
-  background: #1e293b !important;
-  color: #94a3b8 !important;
-}
-
-[data-theme="dark"] [class*="guideCloseBtn"]:hover {
-  background: #334155 !important;
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] [class*="dropBox"]:hover:not([class*="disabled"]) {
-  background: #0f182b !important;
-  box-shadow: inset 6px 6px 16px #040812, inset -6px -6px 16px rgba(45, 70, 105, 0.35), 0 0 20px rgba(56, 189, 248, 0.2) !important;
-  border-color: #38bdf8 !important;
-}
-
-[data-theme="dark"] [class*="dragOver"] {
-  background: #0c1424 !important;
-  box-shadow: inset 8px 8px 20px #02050b, inset -8px -8px 20px rgba(45, 70, 105, 0.45) !important;
-  border-color: #38bdf8 !important;
-}
-
-/* 🌙 Butoane tactile luminoase & clare în Mod Întunecat (eliminare text șters) */
-[data-theme="dark"] [class*="downloadBtn"],
-[data-theme="dark"] [class*="olderNirBtn"],
-[data-theme="dark"] [class*="sheetChip"],
-[data-theme="dark"] [class*="installBtn"],
-[data-theme="dark"] [class*="helpRoundBtn"],
-[data-theme="dark"] [class*="themeToggleBtn"],
-[data-theme="dark"] [class*="closeFooterBtn"],
-[data-theme="dark"] [class*="cancelBtn"] {
-  color: #38bdf8 !important;
-  font-weight: 700 !important;
-}
-
-[data-theme="dark"] [class*="downloadBtn"] svg,
-[data-theme="dark"] [class*="olderNirBtn"] svg,
-[data-theme="dark"] [class*="sheetChip"] svg,
-[data-theme="dark"] [class*="installBtn"] svg,
-[data-theme="dark"] [class*="helpRoundBtn"] svg,
-[data-theme="dark"] [class*="themeToggleBtn"] svg,
-[data-theme="dark"] [class*="closeFooterBtn"] svg,
-[data-theme="dark"] [class*="cancelBtn"] svg {
-  stroke: #38bdf8 !important;
-}
-
-[data-theme="dark"] [class*="downloadBtn"]:hover,
-[data-theme="dark"] [class*="olderNirBtn"]:hover,
-[data-theme="dark"] [class*="sheetChip"]:hover,
-[data-theme="dark"] [class*="installBtn"]:hover,
-[data-theme="dark"] [class*="helpRoundBtn"]:hover,
-[data-theme="dark"] [class*="themeToggleBtn"]:hover,
-[data-theme="dark"] [class*="closeFooterBtn"]:hover,
-[data-theme="dark"] [class*="cancelBtn"]:hover {
-  color: #ffffff !important;
-}
-
-[data-theme="dark"] [class*="downloadBtn"]:hover svg,
-[data-theme="dark"] [class*="olderNirBtn"]:hover svg,
-[data-theme="dark"] [class*="sheetChip"]:hover svg,
-[data-theme="dark"] [class*="installBtn"]:hover svg,
-[data-theme="dark"] [class*="helpRoundBtn"]:hover svg,
-[data-theme="dark"] [class*="themeToggleBtn"]:hover svg,
-[data-theme="dark"] [class*="closeFooterBtn"]:hover svg,
-[data-theme="dark"] [class*="cancelBtn"]:hover svg {
-  stroke: #ffffff !important;
+  --btn-shadow-soft: var(--shadow-xs);
+  --btn-shadow-hover: 0 2px 10px rgba(2, 132, 199, 0.35);
 }
 
 * {
@@ -307,11 +140,6 @@
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background-color: var(--bg-main);
-  background-image:
-    radial-gradient(at 10% 10%, rgba(255, 255, 255, 0.6) 0px, transparent 40%),
-    radial-gradient(at 90% 90%, rgba(155, 175, 200, 0.45) 0px, transparent 50%),
-    linear-gradient(180deg, #d7dfeb 0%, #cbd4e2 100%);
-  background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -323,35 +151,7 @@ button {
   cursor: pointer;
   border: none;
   background: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Stil Buton Foto Referință: border cyan-albastru, iar la hover fundal albastru și border alb */
-.tactileBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  background: #ffffff;
-  color: var(--btn-text-blue);
-  border: 1.5px solid var(--btn-border-blue);
-  border-radius: var(--radius-md);
-  box-shadow: var(--btn-shadow-soft);
-  font-weight: 700;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-}
-
-.tactileBtn:hover:not(:disabled) {
-  background: var(--btn-bg-hover) !important;
-  border-color: #ffffff !important;
-  color: #ffffff !important;
-  box-shadow: var(--btn-shadow-hover) !important;
-  transform: translateY(-2px);
-}
-
-.tactileBtn:active:not(:disabled) {
-  transform: translateY(0);
-  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 
 input,
@@ -363,4 +163,80 @@ textarea {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+}
+
+.tabularNums {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] select {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+[data-theme="dark"] [class*="guideCard"] {
+  background: #111827 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] [class*="guideHeader"],
+[data-theme="dark"] [class*="guideFooter"] {
+  background: #0f172a !important;
+  border-color: #1f2937 !important;
+}
+
+[data-theme="dark"] [class*="stepBox"] {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+/* Official A4 Print Styles for NIR */
+#nir-print-sheet {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.printing-nir #root > * > *:not(.nir-print-portal) {
+    display: none !important;
+  }
+
+  body.printing-nir .no-print {
+    display: none !important;
+  }
+
+  body.printing-nir #nir-print-sheet {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
 }

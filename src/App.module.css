@@ -1,79 +1,215 @@
-.appWrapper {
+.shell {
   min-height: 100vh;
   display: flex;
+  background: var(--bg-main);
+}
+
+.devopsShell {
+  min-height: 100vh;
+  background: var(--bg-main);
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   flex-direction: column;
-  background-color: var(--bg-main);
 }
 
 .mainContent {
   flex: 1;
-  max-width: 1200px;
   width: 100%;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 1.5rem 1.5rem 2.5rem 1.5rem;
+  padding: 1.35rem 1.5rem 2.25rem;
+}
+
+.importStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
 }
 
 .errorBanner {
-  background: #fff5f5;
-  border: 1px solid #fecaca;
-  box-shadow: var(--neu-flat-sm);
+  background: var(--danger-soft);
+  border: 1px solid rgba(220, 38, 38, 0.35);
   color: var(--danger);
-  padding: 1rem 1.5rem;
+  padding: 0.85rem 1.1rem;
   border-radius: var(--radius-lg);
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.9rem;
+  gap: 0.75rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  animation: popIn 0.2s ease-out;
-}
-
-@keyframes popIn {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 .errorBanner button {
   color: var(--danger);
-  font-size: 1.1rem;
-  padding: 0.3rem 0.6rem;
+  font-size: 1rem;
+  padding: 0.2rem 0.5rem;
   border-radius: var(--radius-sm);
-  background: var(--bg-convex);
-  box-shadow: var(--neu-flat-xs);
-  transition: all 0.15s ease;
 }
 
-.errorBanner button:hover {
-  background: #fee2e2;
-  transform: translateY(-1px);
+.healthOk,
+.healthWarn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1.1rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: filter 0.15s ease;
+}
+
+.healthOk {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: rgba(22, 163, 74, 0.22);
+}
+
+.healthWarn {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: rgba(217, 119, 6, 0.28);
+}
+
+.healthOk:hover,
+.healthWarn:hover {
+  filter: brightness(0.98);
+}
+
+.healthLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.healthLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.recentCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.recentHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.recentHeader h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.textLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.recentList {
+  display: flex;
+  flex-direction: column;
+}
+
+.recentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.2rem;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.recentMain {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.recentSep {
+  color: var(--text-muted);
+}
+
+.recentSupplier {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.recentMeta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.recentRight {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.miniViewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.miniViewBtn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
 }
 
 .helpCard {
-  background: var(--bg-card);
-  border: var(--neu-border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 1.75rem;
+  padding: 1.25rem 1.35rem;
   display: flex;
   align-items: flex-start;
-  gap: 1.5rem;
-  box-shadow: var(--neu-flat);
-  margin-bottom: 2rem;
+  gap: 1rem;
+  box-shadow: var(--shadow-xs);
 }
 
 .helpIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--bg-convex);
-  box-shadow: var(--neu-flat-sm);
-  border: var(--neu-border);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,30 +217,25 @@
 }
 
 .helpTitle {
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-size: 0.96rem;
+  font-weight: 700;
   color: var(--text-main);
-  margin-bottom: 0.6rem;
-  letter-spacing: -0.01em;
+  margin-bottom: 0.45rem;
 }
 
 .helpList {
-  padding-left: 1.25rem;
-  font-size: 0.875rem;
+  padding-left: 1.15rem;
+  font-size: 0.86rem;
   color: var(--text-sub);
-  line-height: 1.65;
-}
-
-.helpList li {
-  margin-bottom: 0.45rem;
+  line-height: 1.6;
 }
 
 .helpList strong {
   color: var(--text-main);
 }
 
-.helpList em {
-  font-style: normal;
-  color: var(--primary);
-  font-weight: 700;
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
 }

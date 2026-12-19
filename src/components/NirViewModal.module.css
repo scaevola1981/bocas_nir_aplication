@@ -1,164 +1,197 @@
 .modalOverlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(8px);
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 55;
-  padding: 1.5rem;
+  padding: 1.25rem;
 }
 
 .modalCard {
-  background: var(--bg-card);
-  border: var(--neu-border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   width: 100%;
-  max-width: 980px;
-  max-height: 88vh;
+  max-width: 1020px;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), var(--neu-flat);
-  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.97) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
 .modalHeader {
-  padding: 1.35rem 1.75rem;
-  background: var(--bg-convex);
-  border-bottom: 1px solid rgba(200, 215, 230, 0.6);
+  padding: 1.15rem 1.5rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
 }
 
 .brandRow {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 .iconCircle {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
-  background: var(--bg-convex);
-  box-shadow: var(--neu-flat-xs);
-  border: var(--neu-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid rgba(37, 99, 235, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .title {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--text-main);
-  letter-spacing: -0.02em;
 }
 
 .sub {
-  font-size: 0.85rem;
-  color: var(--text-sub);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.printBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.printBtn:hover {
+  background: var(--primary-hover);
 }
 
 .closeBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
   color: var(--text-muted);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--bg-convex);
-  box-shadow: var(--neu-flat-xs);
-  border: var(--neu-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
 }
 
 .closeBtn:hover {
   color: var(--danger);
-  transform: translateY(-1px);
-  box-shadow: var(--neu-flat-sm);
+  border-color: var(--danger);
 }
 
 .body {
   overflow-y: auto;
-  padding: 1.25rem 1.75rem;
+  padding: 1.15rem 1.5rem;
   flex: 1;
 }
 
 .metaGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1.1rem;
 }
 
 .metaItem {
-  background: var(--bg-card);
-  box-shadow: var(--neu-pressed);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  padding: 0.85rem 1.15rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
+  gap: 0.15rem;
 }
 
 .metaLabel {
-  font-size: 0.725rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
   font-weight: 700;
-  margin-bottom: 0.3rem;
-  letter-spacing: 0.05em;
 }
 
 .metaValue {
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: 0.92rem;
+  font-weight: 700;
   color: var(--text-main);
+}
+
+.metaTotal {
+  color: var(--primary);
+  font-family: var(--font-mono);
+}
+
+.tableScroll {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: auto;
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  font-size: 0.84rem;
 }
 
 .table thead th {
-  background: #f1f5f9;
+  background: var(--bg-subtle);
   color: var(--text-muted);
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  padding: 0.75rem 0.85rem;
-  border-bottom: 2px solid #cbd5e1;
+  letter-spacing: 0.04em;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border-strong);
   text-align: left;
 }
 
 .table tbody tr {
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
+}
+
+.table tbody tr:last-child {
+  border-bottom: none;
 }
 
 .table td {
-  padding: 0.6rem 0.85rem;
-  vertical-align: middle;
+  padding: 0.55rem 0.75rem;
+}
+
+.prodName {
+  font-weight: 500;
+  color: var(--text-main);
 }
 
 .centerCell {
   text-align: center;
+}
+
+.rightCell {
+  text-align: right;
+  font-family: var(--font-mono);
+  color: var(--text-sub);
 }
 
 .valCell {
@@ -166,71 +199,164 @@
   font-weight: 700;
   color: var(--text-main);
   font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.codBadge {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
 }
 
 .modalFooter {
-  padding: 1.25rem 1.75rem;
-  background: var(--bg-convex);
-  border-top: 1px solid rgba(200, 215, 230, 0.6);
+  padding: 0.9rem 1.5rem;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+
+.footerTotal {
+  font-size: 0.92rem;
+  color: var(--text-sub);
+}
+
+.footerTotal strong {
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 1rem;
 }
 
 .closeFooterBtn {
-  padding: 0.65rem 1.35rem;
-  background: var(--bg-convex);
-  border: 1.5px solid #38bdf8;
-  box-shadow: var(--neu-flat-xs);
-  color: var(--btn-text-blue);
-  font-weight: 700;
-  font-size: 0.9rem;
+  padding: 0.5rem 1.1rem;
   border-radius: var(--radius-md);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.86rem;
+  font-weight: 600;
 }
 
 .closeFooterBtn:hover {
-  background: #0284c7;
-  border-color: #ffffff;
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4), var(--neu-flat-hover);
-  transform: translateY(-4px);
+  background: var(--bg-subtle);
 }
 
-.closeFooterBtn:active {
-  transform: translateY(2px) scale(0.96);
-  box-shadow: var(--neu-pressed-deep), inset 0 2px 6px rgba(0, 0, 0, 0.3);
+/* Print-only A4 Layout */
+.printSheet {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000000;
+  background: #ffffff;
 }
 
-/* 🌙 Dark Mode Support for NirViewModal */
-[data-theme="dark"] .table thead th {
-  background: #111a2c !important;
-  color: #38bdf8 !important;
-  border-bottom: 2px solid #25334d !important;
+.printHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #cbd5e1;
 }
 
-[data-theme="dark"] .table tbody tr {
-  border-bottom: 1px solid #1a2438 !important;
+.printLogoBox {
+  width: 170px;
+  flex-shrink: 0;
 }
 
-[data-theme="dark"] .table tbody tr:hover {
-  background: #141f33 !important;
+.printLogo {
+  width: 100%;
+  height: auto;
+  display: block;
 }
 
-[data-theme="dark"] .table td {
-  color: #e2e8f0 !important;
+.printCompany {
+  flex: 1;
+  font-size: 9pt;
+  line-height: 1.4;
 }
 
-[data-theme="dark"] .valCell {
-  color: #38bdf8 !important;
+.printCompanyName {
+  font-size: 14pt;
+  font-weight: bold;
+  margin-bottom: 2px;
 }
 
-[data-theme="dark"] .metaItem {
-  background: #131d2e !important;
-  border-color: #25334d !important;
+.printCompanyLine {
+  font-size: 8.5pt;
 }
 
-[data-theme="dark"] .metaValue {
-  color: #f8fafc !important;
+.printTitleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 14px 0 8px;
+}
+
+.printTitleRow h1 {
+  font-size: 15pt;
+  font-weight: bold;
+}
+
+.printNirNo {
+  font-size: 14pt;
+  font-weight: bold;
+}
+
+.printMeta {
+  font-size: 9.5pt;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.printTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.5pt;
+}
+
+.printTable thead {
+  display: table-header-group;
+}
+
+.printTable th,
+.printTable td {
+  border: 0.75px solid #000000;
+  padding: 5px 6px;
+}
+
+.printTable th {
+  background: #f1f5f9;
+  font-weight: bold;
+  text-align: center;
+}
+
+.printTotalRow td {
+  background: #f8fafc;
+  font-size: 9pt;
+}
+
+.printSignatures {
+  margin-top: 28px;
+  display: flex;
+  justify-content: space-between;
+  gap: 40px;
+  font-size: 9.5pt;
+  page-break-inside: avoid;
+}
+
+.printSignatures > div {
+  flex: 1;
+  text-align: center;
+}
+
+.sigLine {
+  margin-top: 32px;
+  border-top: 1px solid #000000;
 }

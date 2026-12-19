@@ -37,19 +37,19 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Suport dinamic pentru NIR-uri mari (&gt; 22 poziții):</strong> Rândul <code>TOTAL</code> și cumulatul se mută automat sub ultimul produs fără suprascriere, iar foile NIR următoare nu mai moștenesc produse duplicate.
+                <strong>Interfață desktop nouă (Sidebar + 4 ecrane):</strong> Navigare rapidă între <em>Import Facturi</em>, <em>Registru Gestiune</em> cu căutare, <em>Arhivă NIR-uri</em> și <em>Backup &amp; Reparații</em>, plus <strong>Print A4 / PDF</strong> oficial pentru NIR.
               </span>
             </li>
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Corecții parser PDF/XML &amp; previzualizare coduri:</strong> Citire corectă a sumelor românești peste 1.000 lei, păstrarea numelor reale de furnizori (ex. BOSCH, FISCHER), cod NIR calculat dinamic pe lună/an și coduri exacte doar pentru articolele bifate.
+                <strong>Siguranță contabilă anti-fault:</strong> Backup automat local (ultimele 15 versiuni), audit de reconciliere <code>NIR ↔ Gestiune</code>, buton <strong>Anulează ultimul NIR</strong> și suport dinamic pentru NIR-uri cu <strong>&gt; 22 poziții</strong>.
               </span>
             </li>
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Conformitate 100% offline/local &amp; securitate:</strong> CSP strict <code>connect-src 'self'</code>, fără fonturi sau conexiuni externe, reutilizarea imaginii logo în Excel (fișiere mai mici) și actualizare PWA controlată.
+                <strong>Import SPV .zip &amp; verificare editabilă:</strong> Suport direct pentru arhivele <code>.zip</code> ANAF, editare furnizor/factură/dată, adăugare linii manual, reconciliere totaluri și auto-excludere consumabile.
               </span>
             </li>
           </ul>
