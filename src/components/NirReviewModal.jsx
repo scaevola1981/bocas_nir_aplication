@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CheckSquare, Square, Trash2, Send, X, AlertCircle, Info, Edit3, ShieldAlert, Lock, AlertTriangle } from 'lucide-react';
+import { calculateNirGestiuneCode } from '../services/excelEngine';
 import styles from './NirReviewModal.module.css';
 
 export function NirReviewModal({
@@ -14,11 +15,17 @@ export function NirReviewModal({
 }) {
   const [forceDuplicate, setForceDuplicate] = useState(false);
 
+  useEffect(() => {
+    setForceDuplicate(false);
+  }, [invoiceData]);
+
   if (!invoiceData) return null;
 
   const validItems = invoiceData.items.filter(i => i.selected);
   const totalNIR = validItems.reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0);
   const isDuplicate = Boolean(invoiceData.duplicateWarning?.isDuplicate);
+  const nirGestiuneCode = calculateNirGestiuneCode(excelState.yearStr, excelState.monthStr, excelState.nextNirNum);
+  let selectedOffset = 0;
 
   return (
     <div className={styles.modalOverlay}>
@@ -28,7 +35,7 @@ export function NirReviewModal({
           <div>
             <div className={styles.badgeRow}>
               <span className={styles.nirBadge}>Se va crea: Nir {excelState.nextNirNum}</span>
-              <span className={styles.metaBadge}>Cod NIR: 2608{String(excelState.nextNirNum).padStart(2, '0')}</span>
+              <span className={styles.metaBadge}>Cod NIR: {nirGestiuneCode}</span>
               {isDuplicate && (
                 <span className={styles.dupBadge}>
                   <ShieldAlert size={14} /> DUPLICAT DETECTAT
@@ -103,7 +110,7 @@ export function NirReviewModal({
             </thead>
             <tbody>
               {invoiceData.items.map((item, idx) => {
-                const assignedCod = excelState.nextCod + idx;
+                const assignedCod = item.selected ? excelState.nextCod + selectedOffset++ : null;
                 return (
                   <tr key={item.id} className={item.selected ? styles.rowSelected : styles.rowExcluded}>
                     <td className={styles.centerCell}>
@@ -163,7 +170,7 @@ export function NirReviewModal({
                       {Number(item.totalWithoutVat !== undefined ? item.totalWithoutVat : (item.quantity * item.unitPrice)).toFixed(2)} lei
                     </td>
                     <td className={styles.centerCell}>
-                      <span className={styles.codBadge}>{assignedCod}</span>
+                      <span className={styles.codBadge}>{assignedCod !== null ? assignedCod : '—'}</span>
                     </td>
                     <td className={styles.centerCell}>
                       <button

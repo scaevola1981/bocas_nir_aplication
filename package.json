@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node tests/core.test.mjs",
     "desktop": "electron electron/main.cjs",
     "dist:win": "vite build && electron-builder --win --x64",
     "dist:mac": "vite build && electron-builder --mac"

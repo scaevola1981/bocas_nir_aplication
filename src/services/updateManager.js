@@ -49,16 +49,32 @@ export function initUpdateManager(onUpdateAvailable) {
     window.addEventListener('focus', triggerCheck);
 
     // Verificare periodică (la fiecare 2 minute)
-    setInterval(triggerCheck, 2 * 60 * 1000);
+    const intervalId = setInterval(triggerCheck, 2 * 60 * 1000);
 
     // Pentru depanare și teste manuale în consolă
     window.__checkAppUpdate = triggerCheck;
+
+    return () => {
+      window.removeEventListener('focus', triggerCheck);
+      clearInterval(intervalId);
+    };
   }
+
+  return () => {};
 }
 
 export async function applyAppUpdate() {
+  let reloaded = false;
+  const doReload = () => {
+    if (reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  };
+
   try {
     if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
+
       const reg = currentRegistration || (await navigator.serviceWorker.getRegistration());
       if (reg && reg.waiting) {
         reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -73,8 +89,6 @@ export async function applyAppUpdate() {
     console.warn('[UpdateManager] Eroare la aplicarea actualizării:', err);
   }
 
-  // Reîncărcare forțată a aplicației din noua versiune
-  setTimeout(() => {
-    window.location.reload();
-  }, 100);
+  // Fallback sigur în caz că evenimentul controllerchange nu se declanșează (ex. prima activare)
+  setTimeout(doReload, 800);
 }

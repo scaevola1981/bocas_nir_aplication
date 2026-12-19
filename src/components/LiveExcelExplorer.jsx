@@ -56,8 +56,8 @@ export function LiveExcelExplorer({
     });
   }
 
-  // If viewing Gestiune, focus on recent rows by default or show all
-  const isGestiune = activeTab === 'Gestiune';
+  const gestiuneName = excelState?.gestiuneSheetName || 'Gestiune';
+  const isGestiune = String(activeTab).trim().toLowerCase() === String(gestiuneName).trim().toLowerCase();
 
   return (
     <section className={styles.container} id="live-excel-explorer">
@@ -95,28 +95,33 @@ export function LiveExcelExplorer({
 
       {/* Sheet Tabs Bar: Show Gestiune & Latest NIR only */}
       {(() => {
-        const latestNirName = excelState.maxNirNum > 0 ? `Nir ${excelState.maxNirNum}` : null;
-        
+        const isNirSheet = (name) => /^(?:Nir\s*)?[0-9]+$/i.test(String(name).trim());
+        const latestNirName = excelState.lastNirSheetName || (excelState.maxNirNum > 0
+          ? ((excelState.sheetsList || []).includes(String(excelState.maxNirNum)) ? String(excelState.maxNirNum) : `Nir ${excelState.maxNirNum}`)
+          : null);
+        const latestNirDisplay = excelState.maxNirNum > 0 ? `NIR ${excelState.maxNirNum}` : latestNirName;
+        const gestiuneLabel = gestiuneName === 'G' ? 'Gestiune (G)' : gestiuneName;
+
         // Preluăm NIR-urile anterioare sortate descrescător (cele mai recente primele) și limitate la 10
         const allOlderNir = (excelState.sheetsList || [])
-          .filter(name => /^Nir\s*/i.test(name) && name !== latestNirName)
+          .filter(name => isNirSheet(name) && name !== latestNirName)
           .sort((a, b) => {
-            const numA = parseInt(a.replace(/\D+/g, '') || '0', 10);
-            const numB = parseInt(b.replace(/\D+/g, '') || '0', 10);
+            const numA = parseInt(String(a).replace(/\D+/g, '') || '0', 10);
+            const numB = parseInt(String(b).replace(/\D+/g, '') || '0', 10);
             return numB - numA;
           });
 
         const olderNirSheets = allOlderNir.slice(0, 10);
-        const hasSelectedOlder = activeTab.startsWith('Nir') && activeTab !== latestNirName;
+        const hasSelectedOlder = isNirSheet(activeTab) && activeTab !== latestNirName;
 
         return (
           <div className={styles.tabBar}>
             {/* Tab Gestiune */}
             <button
-              className={`${styles.tabBtn} ${activeTab === 'Gestiune' ? styles.tabActive : ''}`}
-              onClick={() => setActiveTab('Gestiune')}
+              className={`${styles.tabBtn} ${isGestiune ? styles.tabActive : ''}`}
+              onClick={() => setActiveTab(gestiuneName)}
             >
-              <span>Gestiune</span>
+              <span>{gestiuneLabel}</span>
             </button>
 
             {/* Tab Ultimul NIR */}
@@ -125,7 +130,7 @@ export function LiveExcelExplorer({
                 className={`${styles.tabBtn} ${activeTab === latestNirName ? styles.tabActive : ''}`}
                 onClick={() => setActiveTab(latestNirName)}
               >
-                <span>{latestNirName}</span>
+                <span>{latestNirDisplay}</span>
                 <span className={styles.latestTag}>ULTIMUL NIR</span>
               </button>
             )}
@@ -184,16 +189,16 @@ export function LiveExcelExplorer({
         <table className={styles.table}>
           <tbody>
             {rowsData.map(({ rowNumber, cells }) => {
-              // Highlight rows added recently (above 366 in Gestiune)
-              const isNewlyAdded = isGestiune && rowNumber >= 367 && cells[0] && !cells[0].includes('Intocmit');
               const isHeader = isGestiune && (rowNumber === 3 || rowNumber === 4);
-              const isTotal = isGestiune && cells.some(c => c.includes('SUM') || c.includes('345334') || c.includes('367624'));
+              const isTotal = isGestiune && (
+                String(cells[0] || '').trim().toUpperCase() === 'TOTAL' ||
+                cells.some(c => /^=SUM\(/i.test(String(c || '').trim()))
+              );
 
               return (
                 <tr
                   key={rowNumber}
                   className={`
-                    ${isNewlyAdded ? styles.newRow : ''}
                     ${isHeader ? styles.headerRow : ''}
                     ${isTotal ? styles.totalRow : ''}
                   `}
@@ -212,7 +217,7 @@ export function LiveExcelExplorer({
       </div>
 
       <div className={styles.footerNote}>
-        <span className={styles.legendNew}>■ Verde deschis</span>: Rânduri adăugate automat de aplicație în urma testelor tale.
+        Vizualizare directă din memoria locală — folosește butonul <strong>Descarcă Fișierul (.xlsx)</strong> pentru o copie separată oricând.
       </div>
     </section>
   );

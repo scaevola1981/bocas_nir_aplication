@@ -8,7 +8,8 @@ const pdfjsLib = pdfjsModule?.GlobalWorkerOptions
 
 // Worker 100% local (fără cereri externe către CDN, compatibil cu GitHub Pages și rute sub-director)
 if (pdfjsLib?.GlobalWorkerOptions) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `${import.meta.env.BASE_URL}pdf.worker.min.js`;
+  const baseUrl = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || './';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = `${baseUrl}pdf.worker.min.js`;
 }
 
 export async function parseInvoicePdf(arrayBuffer) {
@@ -178,10 +179,36 @@ function parseStructuredLines(lines) {
   };
 }
 
-// Helper to parse numbers formatted like "1 226.30" or "122.63"
-function parseRoNumber(str) {
-  if (!str) return 0;
-  const clean = str.replace(/\s+/g, '').replace(',', '.');
+// Helper to parse Romanian/EU formatted numbers like "1.226,30", "1,226.30", "1 226,30", "1.234.567,89", "122.63"
+export function parseRoNumber(str) {
+  if (str === null || str === undefined) return 0;
+  let clean = String(str).replace(/\s+/g, '');
+  if (!clean) return 0;
+
+  const hasComma = clean.includes(',');
+  const hasDot = clean.includes('.');
+
+  if (hasComma && hasDot) {
+    // Ultimul separator este cel zecimal; celălalt este separator de mii
+    if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) {
+      clean = clean.replace(/\./g, '').replace(',', '.');
+    } else {
+      clean = clean.replace(/,/g, '');
+    }
+  } else if (hasDot) {
+    const dotCount = (clean.match(/\./g) || []).length;
+    if (dotCount > 1) {
+      clean = clean.replace(/\./g, '');
+    }
+  } else if (hasComma) {
+    const commaCount = (clean.match(/,/g) || []).length;
+    if (commaCount > 1) {
+      clean = clean.replace(/,/g, '');
+    } else {
+      clean = clean.replace(',', '.');
+    }
+  }
+
   const num = parseFloat(clean);
   return isNaN(num) ? 0 : num;
 }
@@ -193,7 +220,7 @@ function extractTrailingNumbers(line) {
 
   for (let i = tokens.length - 1; i >= 0; i--) {
     const t = tokens[i];
-    if (/^[0-9]{1,3}(?:\s[0-9]{3})*(?:[,\.][0-9]{2,4})?$/.test(t) || /^[0-9]+(?:[,\.][0-9]+)?$/.test(t)) {
+    if (/^[0-9]{1,3}(?:[\s.,][0-9]{3})+(?:[.,][0-9]{1,4})?$|^[0-9]+(?:[.,][0-9]+)?$/.test(t)) {
       numbersFound.unshift({ val: parseRoNumber(t), raw: t, idx: i });
       if (numbersFound.length >= 4) break; // [Qty, Price, Value, Vat]
     } else {

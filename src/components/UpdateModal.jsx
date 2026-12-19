@@ -37,25 +37,19 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Icon nou oficial al aplicației:</strong> Identitate vizuală modernizată cu monograma 3D „B” Bocas Project în stil premium macOS squircle din titan și accente neon.
+                <strong>Suport dinamic pentru NIR-uri mari (&gt; 22 poziții):</strong> Rândul <code>TOTAL</code> și cumulatul se mută automat sub ultimul produs fără suprascriere, iar foile NIR următoare nu mai moștenesc produse duplicate.
               </span>
             </li>
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Logo transparent & aliniere antet:</strong> Logo-ul Bocas Project are fundal 100% transparent (fără chenar negru), iar datele firmei sunt încadrate pe rândurile 1-5 exact la aceeași înălțime cu logo-ul.
+                <strong>Corecții parser PDF/XML &amp; previzualizare coduri:</strong> Citire corectă a sumelor românești peste 1.000 lei, păstrarea numelor reale de furnizori (ex. BOSCH, FISCHER), cod NIR calculat dinamic pe lună/an și coduri exacte doar pentru articolele bifate.
               </span>
             </li>
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Formatare strictă Arial 8:</strong> Toate rândurile NIR, chenarele subțiri și valorile aliniate la dreapta respectă 100% modelul Excel de gestiune.
-              </span>
-            </li>
-            <li>
-              <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
-              <span>
-                <strong>Actualizare automată dintr-un click:</strong> Programul se reîncarcă instant cu noua versiune fără să mai fie nevoie de curățarea manuală a memoriei cache.
+                <strong>Conformitate 100% offline/local &amp; securitate:</strong> CSP strict <code>connect-src 'self'</code>, fără fonturi sau conexiuni externe, reutilizarea imaginii logo în Excel (fișiere mai mici) și actualizare PWA controlată.
               </span>
             </li>
           </ul>

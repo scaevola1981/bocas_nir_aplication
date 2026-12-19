@@ -5,7 +5,7 @@ import { DropZone } from './components/DropZone';
 import { NirReviewModal } from './components/NirReviewModal';
 import { SuccessBanner } from './components/SuccessBanner';
 import { openLocalExcelFile, saveExcelFile, fetchDefaultExcelFile } from './services/fileSystem';
-import { analyzeExcelWorkbook, processInvoiceIntoExcel, getNirSheetContent, checkInvoiceDuplicate, repairAllWorkbookFormatting } from './services/excelEngine';
+import { analyzeExcelWorkbook, analyzeWorkbookInstance, processInvoiceIntoExcel, getNirSheetContent, checkInvoiceDuplicate, repairAllWorkbookFormatting } from './services/excelEngine';
 import { NirViewModal } from './components/NirViewModal';
 import { LiveExcelExplorer } from './components/LiveExcelExplorer';
 import { InstructionsModal } from './components/InstructionsModal';
@@ -29,6 +29,10 @@ export function App() {
     workbook: null,
     fileHandle: null,
     isLocalApi: false,
+    isNativeHandle: false,
+    gestiuneSheetName: 'Gestiune',
+    lastNirSheetName: null,
+    nirSheetsCount: 0,
     sheetsList: [],
     existingInvoices: [],
     maxNirNum: 0,
@@ -55,10 +59,11 @@ export function App() {
 
   // Monitorizare automată a noilor versiuni lansate pe server
   useEffect(() => {
-    initUpdateManager(() => {
+    const cleanup = initUpdateManager(() => {
       setHasUpdate(true);
       setShowUpdateModal(true);
     });
+    return cleanup;
   }, []);
 
   // Dark / Light Theme state cu persistență în localStorage
@@ -105,8 +110,9 @@ export function App() {
   const handleConnectExcel = async () => {
     setLoadingExcel(true);
     setExcelError('');
+    let fileData = null;
     try {
-      const fileData = await openLocalExcelFile();
+      fileData = await openLocalExcelFile();
       if (!fileData) {
         setLoadingExcel(false);
         return;
@@ -118,7 +124,11 @@ export function App() {
         fileName: fileData.fileName,
         workbook: analysis.workbook,
         fileHandle: fileData.handle,
-        isNativeHandle: fileData.isNativeHandle,
+        isLocalApi: Boolean(fileData.isLocalApi),
+        isNativeHandle: Boolean(fileData.isNativeHandle),
+        gestiuneSheetName: analysis.gestiuneSheetName,
+        lastNirSheetName: analysis.lastNirSheetName,
+        nirSheetsCount: analysis.nirSheetsCount,
         sheetsList: analysis.sheetsList,
         existingInvoices: analysis.existingInvoices,
         maxNirNum: analysis.maxNirNum,
@@ -129,10 +139,11 @@ export function App() {
         monthStr: analysis.monthStr,
         yearStr: analysis.yearStr
       });
+      setActiveLiveTab(analysis.gestiuneSheetName || 'Gestiune');
       setSuccessResult(null);
     } catch (err) {
       console.error(err);
-      recordIncident('connect_excel', err.message, { stack: err.stack, fileName: fileData?.handle?.name }, 'CRITIC');
+      recordIncident('connect_excel', err.message, { stack: err.stack, fileName: fileData?.fileName || fileData?.handle?.name }, 'CRITIC');
       setExcelError(`Eroare la deschiderea fișierului Excel: ${err.message}`);
     } finally {
       setLoadingExcel(false);
@@ -265,10 +276,13 @@ export function App() {
         isLocalApi: excelState.isLocalApi
       });
 
-      // 3. Re-analyze workbook to increment NIR counter and Cod counter for subsequent invoices
-      const reAnalysis = await analyzeExcelWorkbook(await excelState.workbook.xlsx.writeBuffer());
+      // 3. Re-analyze workbook in-memory to increment NIR counter and Cod counter for subsequent invoices
+      const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
       setExcelState(prev => ({
         ...prev,
+        gestiuneSheetName: reAnalysis.gestiuneSheetName,
+        lastNirSheetName: reAnalysis.lastNirSheetName,
+        nirSheetsCount: reAnalysis.nirSheetsCount,
         sheetsList: reAnalysis.sheetsList,
         existingInvoices: reAnalysis.existingInvoices,
         maxNirNum: reAnalysis.maxNirNum,
@@ -283,9 +297,19 @@ export function App() {
         ...saveResult
       });
 
-      // Advance to next queued invoice if any
+      // Advance to next queued invoice if any (re-checking duplicates against the updated workbook)
       if (invoiceQueue.length > 0) {
-        setCurrentReviewInvoice(invoiceQueue[0]);
+        const nextInv = invoiceQueue[0];
+        const nextTotal = (nextInv.items || []).reduce((acc, curr) => acc + (curr.totalWithoutVat || 0), 0) || nextInv.totalInvoice || 0;
+        const nextDupCheck = checkInvoiceDuplicate(
+          reAnalysis.existingInvoices,
+          nextInv.invoiceNumber,
+          nextInv.supplierName,
+          nextInv.items,
+          nextTotal,
+          nextInv.invoiceDate
+        );
+        setCurrentReviewInvoice({ ...nextInv, duplicateWarning: nextDupCheck });
         setInvoiceQueue(prev => prev.slice(1));
       } else {
         setCurrentReviewInvoice(null);
@@ -335,9 +359,12 @@ export function App() {
         isLocalApi: excelState.isLocalApi
       });
 
-      const reAnalysis = await analyzeExcelWorkbook(await excelState.workbook.xlsx.writeBuffer());
+      const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
       setExcelState(prev => ({
         ...prev,
+        gestiuneSheetName: reAnalysis.gestiuneSheetName,
+        lastNirSheetName: reAnalysis.lastNirSheetName,
+        nirSheetsCount: reAnalysis.nirSheetsCount,
         sheetsList: reAnalysis.sheetsList,
         existingInvoices: reAnalysis.existingInvoices,
         maxNirNum: reAnalysis.maxNirNum,

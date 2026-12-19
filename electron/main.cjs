@@ -7,25 +7,15 @@ app.setName('Bocas Gestiune NIR');
 
 function startEmbeddedServer() {
   return new Promise((resolve) => {
-    // Verifică dacă există deja server Vite pornit pe 3000
-    const testReq = http.get('http://localhost:3000/api/excel', (res) => {
+    // Verifică dacă există deja server Vite pornit pe 127.0.0.1:3000
+    const testReq = http.get('http://127.0.0.1:3000/api/excel', (res) => {
       resolve(3000);
     });
 
     testReq.on('error', () => {
-      // Pornim serverul intern autonom pentru aplicația împachetată pe Windows/Mac
+      // Pornim serverul intern autonom (exclusiv pe loopback 127.0.0.1)
       const server = http.createServer((req, res) => {
-        // CORS headers pentru acces local
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-        if (req.method === 'OPTIONS') {
-          res.writeHead(200);
-          return res.end();
-        }
-
-        const url = new URL(req.url, 'http://localhost');
+        const url = new URL(req.url, 'http://127.0.0.1');
 
         if (url.pathname === '/api/excel') {
           // Caută Document de lucru.xlsx pe Desktop-ul utilizatorului (Windows sau Mac)
@@ -64,9 +54,15 @@ function startEmbeddedServer() {
           }
         }
 
-        // Servire fișiere din folderul dist/
-        let relPath = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-        const diskFile = path.join(__dirname, '../dist', relPath);
+        // Servire fișiere din folderul dist/ cu protecție împotriva path traversal
+        const distRoot = path.resolve(__dirname, '../dist');
+        const relPath = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
+        const diskFile = path.resolve(distRoot, relPath);
+
+        if (diskFile !== distRoot && !diskFile.startsWith(distRoot + path.sep)) {
+          res.writeHead(403);
+          return res.end();
+        }
 
         if (fs.existsSync(diskFile) && !fs.statSync(diskFile).isDirectory()) {
           const ext = path.extname(diskFile);
@@ -87,12 +83,12 @@ function startEmbeddedServer() {
         res.end();
       });
 
-      server.listen(3000, () => {
+      server.listen(3000, '127.0.0.1', () => {
         resolve(3000);
       });
 
       server.on('error', () => {
-        server.listen(0, () => {
+        server.listen(0, '127.0.0.1', () => {
           resolve(server.address().port);
         });
       });
@@ -130,7 +126,7 @@ async function createWindow() {
     autoHideMenuBar: true
   });
 
-  win.loadURL(`http://localhost:${port}`);
+  win.loadURL(`http://127.0.0.1:${port}`);
 }
 
 app.whenReady().then(() => {

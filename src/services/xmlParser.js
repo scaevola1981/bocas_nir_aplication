@@ -100,7 +100,11 @@ export function parseInvoiceXml(xmlContent) {
 
 export function cleanSupplierName(raw) {
   if (!raw) return '';
-  return raw.replace(/S\.R\.L\.|SRL|S\.C\.|SC/gi, '').trim();
+  return String(raw)
+    .replace(/\b(?:S\.?\s*R\.?\s*L\.?|S\.?\s*C\.?)(?=\s|$|[,.;-])/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,.-]+|[\s,.-]+$/g, '')
+    .trim();
 }
 
 export function cleanInvoiceNumber(raw) {

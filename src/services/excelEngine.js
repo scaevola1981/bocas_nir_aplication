@@ -8,10 +8,15 @@ export function addNirHeaderLogo(workbook, worksheet) {
     // Resetăm media de pe foaie pentru a preveni dublarea sau poziția veche din dreapta
     worksheet._media = [];
 
-    const imageId = workbook.addImage({
-      base64: BOCAS_LOGO_BASE64,
-      extension: 'png'
-    });
+    let imageId = workbook._bocasLogoImageId;
+    const hasCachedImage = imageId !== undefined && imageId !== null && Array.isArray(workbook.media) && workbook.media[imageId];
+    if (!hasCachedImage) {
+      imageId = workbook.addImage({
+        base64: BOCAS_LOGO_BASE64,
+        extension: 'png'
+      });
+      workbook._bocasLogoImageId = imageId;
+    }
     // Umple exact spațiul marcat A1:C5 (orizontal până la coloana D, vertical până la rândul 5)
     worksheet.addImage(imageId, {
       tl: { col: 0, row: 0 },
@@ -136,6 +141,45 @@ const NIR_THIN_BORDER = {
   right: { style: 'thin' }
 };
 
+// Detectează dinamic limitele tabelului NIR (suportă atât 22 poziții standard, cât și > 22 poziții)
+export function getNirTableBounds(sheet) {
+  const firstItemRow = 15;
+  if (!sheet) {
+    return { firstItemRow, lastItemRow: 36, totalRow: 37, cumulatRow: 38 };
+  }
+
+  const maxScan = Math.max(38, sheet.rowCount || 38);
+  for (let r = firstItemRow; r <= maxScan; r++) {
+    const bVal = String(sheet.getCell(`B${r}`).value || '').trim().toUpperCase();
+    const fCell = sheet.getCell(`F${r}`);
+    const fFormula = fCell.formula || (typeof fCell.value === 'object' && fCell.value?.formula) || '';
+
+    if (bVal === 'TOTAL' || /SUM\s*\(/i.test(String(fFormula))) {
+      return {
+        firstItemRow,
+        lastItemRow: Math.max(firstItemRow, r - 1),
+        totalRow: r,
+        cumulatRow: r + 1
+      };
+    }
+  }
+
+  return { firstItemRow, lastItemRow: 36, totalRow: 37, cumulatRow: 38 };
+}
+
+function clearNirDataRows(sheet, fromRow = 15) {
+  if (!sheet) return;
+  const maxRow = Math.max(40, sheet.rowCount || 40);
+  for (let r = fromRow; r <= maxRow; r++) {
+    const row = sheet.getRow(r);
+    for (let c = 1; c <= 10; c++) {
+      const cell = row.getCell(c);
+      cell.value = null;
+      cell.border = undefined;
+    }
+  }
+}
+
 // Helper robust pentru identificarea tab-ului Gestiune (tolerant la litere mari/mici, spații accidentale, prefixe sau tab-ul "G")
 export function getGestiuneSheet(workbook) {
   if (!workbook) return null;
@@ -168,9 +212,10 @@ export function getGestiuneSheet(workbook) {
   return sheet || null;
 }
 
-export async function analyzeExcelWorkbook(arrayBuffer) {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(arrayBuffer);
+export function analyzeWorkbookInstance(workbook) {
+  if (!workbook) {
+    throw new Error('Registrul Excel este invalid sau neîncărcat.');
+  }
 
   const gestiuneSheet = getGestiuneSheet(workbook);
   if (!gestiuneSheet) {
@@ -209,11 +254,12 @@ export async function analyzeExcelWorkbook(arrayBuffer) {
           lastNirSheetName = sheet.name;
         }
 
-        const totCell = sheet.getCell('F37');
+        const { firstItemRow, lastItemRow, totalRow } = getNirTableBounds(sheet);
+        const totCell = sheet.getCell(`F${totalRow}`);
         const totalNir = typeof totCell.value === 'object' ? (totCell.result || 0) : Number(totCell.value || 0);
 
         const sheetItems = [];
-        for (let r = 15; r <= 36; r++) {
+        for (let r = firstItemRow; r <= lastItemRow; r++) {
           const pName = sheet.getCell(`B${r}`).value;
           const pQty = sheet.getCell(`D${r}`).value;
           if (pName && String(pName).trim()) {
@@ -290,6 +336,7 @@ export async function analyzeExcelWorkbook(arrayBuffer) {
     gestiuneSheetName: gestiuneSheet.name,
     sheetsList,
     existingInvoices,
+    nirSheetsCount: existingInvoices.length,
     maxNirNum,
     nextNirNum,
     lastNirSheetName,
@@ -301,6 +348,12 @@ export async function analyzeExcelWorkbook(arrayBuffer) {
     monthStr,
     yearStr
   };
+}
+
+export async function analyzeExcelWorkbook(arrayBuffer) {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(arrayBuffer);
+  return analyzeWorkbookInstance(workbook);
 }
 
 export function normalizeDate(dateStr) {
@@ -451,8 +504,9 @@ export function getNirSheetContent(workbook, sheetName) {
   }
   if (!ws) return null;
 
+  const { firstItemRow, lastItemRow, totalRow, cumulatRow } = getNirTableBounds(ws);
   const items = [];
-  for (let r = 15; r <= 36; r++) {
+  for (let r = firstItemRow; r <= lastItemRow; r++) {
     const name = ws.getCell(`B${r}`).value;
     if (name) {
       const valCell = ws.getCell(`F${r}`);
@@ -473,8 +527,8 @@ export function getNirSheetContent(workbook, sheetName) {
     supplierName: ws.getCell('E9').value,
     invoiceNumber: ws.getCell('D11').value,
     invoiceDate: ws.getCell('F11').value,
-    totalNIR: ws.getCell('F37').value,
-    cumulatNIR: ws.getCell('F38').value,
+    totalNIR: ws.getCell(`F${totalRow}`).value,
+    cumulatNIR: ws.getCell(`F${cumulatRow}`).value,
     items
   };
 }
@@ -505,7 +559,7 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
     throw new Error('Nu a fost selectat niciun produs pentru generare NIR.');
   }
 
-  const analysis = await analyzeExcelWorkbook(await workbook.xlsx.writeBuffer());
+  const analysis = analyzeWorkbookInstance(workbook);
   const {
     nextNirNum,
     lastNirSheetName,
@@ -559,11 +613,20 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
   newSheet.getCell('D11').value = invoiceNumber;
   newSheet.getCell('F11').value = invoiceDate;
 
-  // 3. Populate NIR Items (rows 15 to 36) - font strict Arial, marime 8
+  // Curățăm complet zona de date și eventualele rânduri vechi/excedentare (inclusiv > 38)
+  clearNirDataRows(newSheet, 15);
+
+  const firstItemRow = 15;
+  const lastItemRow = Math.max(36, firstItemRow + validItems.length - 1);
+  const totalRow = lastItemRow + 1;
+  const cumulatRow = totalRow + 1;
+
+  // 3. Populate NIR Items (dinamic: minim rândurile 15..36, extins automat pentru > 22 poziții) - font strict Arial, marime 8
   let currentCod = nextCod;
   validItems.forEach((item, idx) => {
-    const r = 15 + idx;
+    const r = firstItemRow + idx;
     item.assignedCod = currentCod;
+    newSheet.getRow(r).height = 18;
 
     const effectiveUnitPrice = (item.totalWithoutVat && item.quantity)
       ? (Math.abs(item.quantity * item.unitPrice - item.totalWithoutVat) > 0.005
@@ -628,8 +691,10 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
     currentCod++;
   });
 
-  // Clear any remaining item rows up to 36 with Arial 8 and borders
-  for (let r = 15 + validItems.length; r <= 36; r++) {
+  // Clear any remaining item rows up to lastItemRow with Arial 8 and borders
+  for (let r = firstItemRow + validItems.length; r <= lastItemRow; r++) {
+    newSheet.getRow(r).height = 18;
+
     const aCell = newSheet.getCell(`A${r}`);
     aCell.value = r - 14;
     aCell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -671,31 +736,48 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
     gCell.border = NIR_THIN_BORDER;
   }
 
-  // NIR Total Formulas & Formatting (TOTAL Arial 8 bold, F37 Arial 8 bold, F38 Arial 8)
+  // NIR Total Formulas & Formatting (TOTAL Arial 8 bold, F{totalRow} Arial 8 bold, F{cumulatRow} Arial 8)
+  newSheet.getRow(totalRow).height = 20;
+  ['A', 'C', 'D', 'E', 'G'].forEach(col => {
+    newSheet.getCell(`${col}${totalRow}`).value = null;
+  });
   ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
-    newSheet.getCell(`${col}37`).border = NIR_THIN_BORDER;
+    newSheet.getCell(`${col}${totalRow}`).border = NIR_THIN_BORDER;
   });
 
-  const b37Cell = newSheet.getCell('B37');
-  b37Cell.value = 'TOTAL';
-  b37Cell.font = { name: 'Arial', size: 8, bold: true };
-  b37Cell.alignment = { horizontal: 'left', vertical: 'middle' };
+  const bTotalCell = newSheet.getCell(`B${totalRow}`);
+  bTotalCell.value = 'TOTAL';
+  bTotalCell.font = { name: 'Arial', size: 8, bold: true };
+  bTotalCell.alignment = { horizontal: 'left', vertical: 'middle' };
 
-  const f37Cell = newSheet.getCell('F37');
-  f37Cell.value = { formula: 'SUM(F15:F36)' };
-  f37Cell.font = { name: 'Arial', size: 8, bold: true };
-  f37Cell.alignment = { horizontal: 'right', vertical: 'middle' };
-  f37Cell.numFmt = '#,##0.00';
-  
-  const f38Cell = newSheet.getCell('F38');
-  if (lastNirSheetName) {
-    f38Cell.value = { formula: `F37+'${lastNirSheetName}'!F38` };
-  } else {
-    f38Cell.value = { formula: 'F37' };
+  const fTotalCell = newSheet.getCell(`F${totalRow}`);
+  fTotalCell.value = { formula: `SUM(F${firstItemRow}:F${lastItemRow})`, result: Number(validTotal.toFixed(2)) };
+  fTotalCell.font = { name: 'Arial', size: 8, bold: true };
+  fTotalCell.alignment = { horizontal: 'right', vertical: 'middle' };
+  fTotalCell.numFmt = '#,##0.00';
+
+  newSheet.getRow(cumulatRow).height = 18;
+  ['A', 'B', 'C', 'D', 'E', 'G'].forEach(col => {
+    const cell = newSheet.getCell(`${col}${cumulatRow}`);
+    cell.value = null;
+    cell.border = undefined;
+  });
+  newSheet.getCell(`F${cumulatRow}`).border = undefined;
+
+  let prevCumulatRow = 38;
+  if (lastNirSheetName && templateSheet) {
+    prevCumulatRow = getNirTableBounds(templateSheet).cumulatRow;
   }
-  f38Cell.font = { name: 'Arial', size: 8, bold: false };
-  f38Cell.alignment = { horizontal: 'right', vertical: 'middle' };
-  f38Cell.numFmt = '#,##0.00';
+
+  const fCumulatCell = newSheet.getCell(`F${cumulatRow}`);
+  if (lastNirSheetName) {
+    fCumulatCell.value = { formula: `F${totalRow}+'${lastNirSheetName}'!F${prevCumulatRow}` };
+  } else {
+    fCumulatCell.value = { formula: `F${totalRow}` };
+  }
+  fCumulatCell.font = { name: 'Arial', size: 8, bold: false };
+  fCumulatCell.alignment = { horizontal: 'right', vertical: 'middle' };
+  fCumulatCell.numFmt = '#,##0.00';
 
   // 4. Update Gestiune Sheet (Insert BEFORE Total Row)
   const gestiuneSheet = getGestiuneSheet(workbook);
@@ -867,8 +949,9 @@ export function repairAllNirSheetsFormatting(workbook) {
         cell.border = NIR_THIN_BORDER;
       });
 
-      // 6. Rândurile de produse 15..36 (strict Arial, mărime 8, numere aliniate la dreapta, chenar complet)
-      for (let r = 15; r <= 36; r++) {
+      // 6. Rândurile de produse (dinamic: firstItemRow..lastItemRow, strict Arial 8, numere aliniate la dreapta, chenar complet)
+      const { firstItemRow, lastItemRow, totalRow, cumulatRow } = getNirTableBounds(sheet);
+      for (let r = firstItemRow; r <= lastItemRow; r++) {
         sheet.getRow(r).height = 18;
 
         const cellA = sheet.getCell(`A${r}`);
@@ -918,27 +1001,49 @@ export function repairAllNirSheetsFormatting(workbook) {
         cellG.border = NIR_THIN_BORDER;
       }
 
-      // 7. Totaluri aliniate la dreapta cu format monetar și chenar
-      sheet.getRow(37).height = 20;
+      // 7. Totaluri aliniate la dreapta cu format monetar și chenar (pe rândurile dinamice totalRow / cumulatRow)
+      sheet.getRow(totalRow).height = 20;
       headers.forEach(col => {
-        sheet.getCell(`${col}37`).border = NIR_THIN_BORDER;
+        sheet.getCell(`${col}${totalRow}`).border = NIR_THIN_BORDER;
       });
 
-      const b37 = sheet.getCell('B37');
-      b37.value = 'TOTAL';
-      b37.font = { name: 'Arial', size: 8, bold: true };
-      b37.alignment = { horizontal: 'left', vertical: 'middle' };
+      const bTotal = sheet.getCell(`B${totalRow}`);
+      bTotal.value = 'TOTAL';
+      bTotal.font = { name: 'Arial', size: 8, bold: true };
+      bTotal.alignment = { horizontal: 'left', vertical: 'middle' };
 
-      const f37 = sheet.getCell('F37');
-      f37.font = { name: 'Arial', size: 8, bold: true };
-      f37.alignment = { horizontal: 'right', vertical: 'middle' };
-      f37.numFmt = '#,##0.00';
+      const fTotal = sheet.getCell(`F${totalRow}`);
+      fTotal.font = { name: 'Arial', size: 8, bold: true };
+      fTotal.alignment = { horizontal: 'right', vertical: 'middle' };
+      fTotal.numFmt = '#,##0.00';
 
-      sheet.getRow(38).height = 18;
-      const f38 = sheet.getCell('F38');
-      f38.font = { name: 'Arial', size: 8, bold: false };
-      f38.alignment = { horizontal: 'right', vertical: 'middle' };
-      f38.numFmt = '#,##0.00';
+      sheet.getRow(cumulatRow).height = 18;
+      const fCumulat = sheet.getCell(`F${cumulatRow}`);
+      fCumulat.font = { name: 'Arial', size: 8, bold: false };
+      fCumulat.alignment = { horizontal: 'right', vertical: 'middle' };
+      fCumulat.numFmt = '#,##0.00';
+
+      // Curățare resturi/duplicate vechi DOAR dacă ultimul rând de produse este gol (nu a depășit tabelul)
+      const lastItemName = String(sheet.getCell(`B${lastItemRow}`).value || '').trim();
+      if (!lastItemName) {
+        ['A', 'C', 'D', 'E', 'G'].forEach(col => {
+          sheet.getCell(`${col}${totalRow}`).value = null;
+        });
+        ['A', 'B', 'C', 'D', 'E', 'G'].forEach(col => {
+          const cell = sheet.getCell(`${col}${cumulatRow}`);
+          cell.value = null;
+          cell.border = undefined;
+        });
+        const maxRow = Math.max(cumulatRow, sheet.rowCount || cumulatRow);
+        for (let r = cumulatRow + 1; r <= maxRow; r++) {
+          const row = sheet.getRow(r);
+          for (let c = 1; c <= 10; c++) {
+            const cell = row.getCell(c);
+            cell.value = null;
+            cell.border = undefined;
+          }
+        }
+      }
 
       fixedCount++;
     }
@@ -1009,7 +1114,9 @@ function copySheetStructure(srcSheet, destSheet) {
     }
   });
 
+  // Copiem doar structura antetului (rândurile 1..14) pentru a nu clona poziții sau rânduri excedentare vechi
   srcSheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+    if (rowNumber > 14) return;
     const destRow = destSheet.getRow(rowNumber);
     destRow.height = row.height;
 
@@ -1022,6 +1129,9 @@ function copySheetStructure(srcSheet, destSheet) {
     });
     destRow.commit();
   });
+
+  // Curățăm eventualele date/resturi existente de pe foaia destinație (rândul 15+)
+  clearNirDataRows(destSheet, 15);
 
   // Înălțimi standardizate conform modelului oficial
   destSheet.getRow(7).height = 20.4;
