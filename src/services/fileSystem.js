@@ -70,7 +70,86 @@ export async function openLocalExcelFile() {
   });
 }
 
+export function supportsSaveFilePicker() {
+  return typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
+}
+
+function triggerBrowserDownload(buffer, fileName) {
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName || 'Registru_Gestiune_Actualizat.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return a.download;
+}
+
+export async function saveRawExcelBufferAs(buffer, suggestedName = 'Registru_Gestiune.xlsx') {
+  if (supportsSaveFilePicker()) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [
+          {
+            description: 'Fișiere Excel (.xlsx)',
+            accept: {
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']
+            }
+          }
+        ]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(buffer);
+      await writable.close();
+      const chosenName = handle.name || suggestedName;
+      return {
+        savedInPlace: false,
+        savedAs: true,
+        cancelled: false,
+        handle,
+        fileName: chosenName,
+        methodText: `Salvat în folderul ales: ${chosenName}`
+      };
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        return {
+          savedInPlace: false,
+          savedAs: false,
+          cancelled: true,
+          fileName: suggestedName,
+          methodText: 'Salvarea pe disc a fost anulată.'
+        };
+      }
+      console.warn('Save file picker error, falling back to download:', err);
+    }
+  }
+
+  const downloadedName = triggerBrowserDownload(buffer, suggestedName);
+  return {
+    savedInPlace: false,
+    savedAs: false,
+    cancelled: false,
+    fileName: downloadedName,
+    methodText: 'Descărcat automat în folderul Downloads'
+  };
+}
+
+export async function saveExcelFileAs(workbook, suggestedName = 'Registru_Gestiune.xlsx') {
+  const buffer = await workbook.xlsx.writeBuffer();
+  return saveRawExcelBufferAs(buffer, suggestedName);
+}
+
 export async function saveRawExcelBuffer(buffer, fileState) {
+  // 0. If user chose "Salvează ca..." mode, always prompt for destination folder & filename
+  if (fileState?.saveMode === 'save_as') {
+    return saveRawExcelBufferAs(buffer, fileState?.fileName || 'Registru_Gestiune.xlsx');
+  }
+
   // 1. If connected via local API endpoint (during local dev / PC testing), write directly to disk!
   if (fileState?.isLocalApi) {
     try {
@@ -82,6 +161,8 @@ export async function saveRawExcelBuffer(buffer, fileState) {
       if (res.ok) {
         return {
           savedInPlace: true,
+          savedAs: false,
+          cancelled: false,
           fileName: fileState.fileName,
           methodText: 'Salvat direct în fișierul de pe Desktop'
         };
@@ -99,6 +180,8 @@ export async function saveRawExcelBuffer(buffer, fileState) {
       await writable.close();
       return {
         savedInPlace: true,
+        savedAs: false,
+        cancelled: false,
         fileName: fileState.fileName,
         methodText: 'Salvat direct în fișierul original'
       };
@@ -108,21 +191,16 @@ export async function saveRawExcelBuffer(buffer, fileState) {
   }
 
   // 3. Fallback to automatic browser download
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileState?.fileName || 'Registru_Gestiune_Actualizat.xlsx';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const downloadedName = triggerBrowserDownload(
+    buffer,
+    fileState?.fileName || 'Registru_Gestiune_Actualizat.xlsx'
+  );
 
   return {
     savedInPlace: false,
-    fileName: a.download,
+    savedAs: false,
+    cancelled: false,
+    fileName: downloadedName,
     methodText: 'Descărcat automat în folderul Downloads'
   };
 }

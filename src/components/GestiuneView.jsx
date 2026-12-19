@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Download, Table2, FolderOpen } from 'lucide-react';
+import { Search, FolderOutput, Table2, FolderOpen } from 'lucide-react';
 import { getGestiuneSheet } from '../services/excelEngine';
 import styles from './GestiuneView.module.css';
 
@@ -18,7 +18,7 @@ function toNum(val) {
   return Number.isFinite(n) ? n : null;
 }
 
-export function GestiuneView({ excelState, onDownloadExcel, onConnectExcel }) {
+export function GestiuneView({ excelState, onDownloadExcel, onSaveExcelAs, onConnectExcel }) {
   const [query, setQuery] = useState('');
 
   const { rows, totalRow } = useMemo(() => {
@@ -117,8 +117,8 @@ export function GestiuneView({ excelState, onDownloadExcel, onConnectExcel }) {
           <span className={`${styles.countBadge} tabularNums`}>
             {filtered.length} / {rows.length} poziții
           </span>
-          <button type="button" className={styles.downloadBtn} onClick={onDownloadExcel}>
-            <Download size={15} /> Descarcă (.xlsx)
+          <button type="button" className={styles.downloadBtn} onClick={onSaveExcelAs || onDownloadExcel}>
+            <FolderOutput size={15} /> Salvează ca... (.xlsx)
           </button>
         </div>
       </div>

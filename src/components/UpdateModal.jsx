@@ -49,7 +49,7 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Import SPV .zip, Print A4 &amp; verificare editabilă:</strong> Suport direct pentru arhivele <code>.zip</code> ANAF, editare antet/linii manual, auto-excludere consumabile și tipărire A4 oficială.
+                <strong>Import SPV .zip, Print A4 &amp; „Salvează ca...”:</strong> Suport direct pentru arhivele <code>.zip</code> ANAF, editare antet/linii manual, auto-excludere consumabile, <strong>alegere folder și nume fișier</strong> la salvare și tipărire A4 oficială.
               </span>
             </li>
           </ul>

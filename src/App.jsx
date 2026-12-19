@@ -15,7 +15,14 @@ import { InstructionsModal } from './components/InstructionsModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { DevOpsMonitor } from './components/DevOpsMonitor';
-import { openLocalExcelFile, saveExcelFile, saveRawExcelBuffer } from './services/fileSystem';
+import {
+  openLocalExcelFile,
+  saveExcelFile,
+  saveRawExcelBuffer,
+  saveExcelFileAs,
+  saveRawExcelBufferAs,
+  supportsSaveFilePicker
+} from './services/fileSystem';
 import {
   analyzeExcelWorkbook,
   analyzeWorkbookInstance,
@@ -95,6 +102,16 @@ export function App() {
   const [confirmDialog, setConfirmDialog] = useState(null);
 
   const [theme, setTheme] = useState(() => localStorage.getItem('bocas_theme') || 'light');
+  const [saveMode, setSaveMode] = useState(() => {
+    const stored = localStorage.getItem('bocas_save_mode');
+    return stored === 'save_as' ? 'save_as' : 'direct';
+  });
+
+  const handleChangeSaveMode = (nextMode) => {
+    const normalized = nextMode === 'save_as' ? 'save_as' : 'direct';
+    setSaveMode(normalized);
+    localStorage.setItem('bocas_save_mode', normalized);
+  };
 
   const refreshBackups = useCallback(async () => {
     try {
@@ -397,7 +414,8 @@ export function App() {
       const saveResult = await saveExcelFile(excelState.workbook, {
         handle: excelState.fileHandle,
         fileName: excelState.fileName,
-        isLocalApi: excelState.isLocalApi
+        isLocalApi: excelState.isLocalApi,
+        saveMode
       });
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
@@ -454,6 +472,29 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleSaveExcelAs = async () => {
+    if (!excelState.workbook) return;
+    setErrorMsg('');
+    try {
+      const res = await saveExcelFileAs(
+        excelState.workbook,
+        excelState.fileName || 'Registru_Gestiune.xlsx'
+      );
+      if (!res.cancelled) {
+        setSuccessResult({
+          title: 'Registru Excel salvat cu succes!',
+          customMessage: res.savedAs
+            ? `Copia actualizată a fost salvată în folderul ales ca „${res.fileName}”.`
+            : `Copia actualizată „${res.fileName}” a fost descărcată.`,
+          ...res
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(`Eroare la salvarea copiei Excel: ${err.message}`);
+    }
+  };
+
   const handleRepairFormatting = async () => {
     if (!excelState.workbook) return;
     setRepairingFormatting(true);
@@ -465,7 +506,8 @@ export function App() {
       const saveResult = await saveExcelFile(excelState.workbook, {
         handle: excelState.fileHandle,
         fileName: excelState.fileName,
-        isLocalApi: excelState.isLocalApi
+        isLocalApi: excelState.isLocalApi,
+        saveMode
       });
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
@@ -476,8 +518,11 @@ export function App() {
         nextNirNum: reAnalysis.nextNirNum,
         nirGestiuneCode: '',
         itemsAdded: 0,
-        fileName: excelState.fileName,
+        fileName: saveResult?.fileName || excelState.fileName,
         savedInPlace: saveResult?.savedInPlace,
+        savedAs: saveResult?.savedAs,
+        cancelled: saveResult?.cancelled,
+        methodText: saveResult?.methodText,
         title: 'Formatare reparată și aliniată cu succes!',
         customMessage: `Au fost standardizate și curățate toate cele ${fixedCount} foi NIR și foaia Gestiune.`
       });
@@ -502,7 +547,8 @@ export function App() {
       const saveResult = await saveExcelFile(excelState.workbook, {
         handle: excelState.fileHandle,
         fileName: excelState.fileName,
-        isLocalApi: excelState.isLocalApi
+        isLocalApi: excelState.isLocalApi,
+        saveMode
       });
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
@@ -510,8 +556,11 @@ export function App() {
 
       setSuccessResult({
         nirSheetName: undoRes.removedNirSheet,
-        fileName: excelState.fileName,
+        fileName: saveResult?.fileName || excelState.fileName,
         savedInPlace: saveResult?.savedInPlace,
+        savedAs: saveResult?.savedAs,
+        cancelled: saveResult?.cancelled,
+        methodText: saveResult?.methodText,
         title: `${undoRes.removedNirSheet} a fost anulat cu succes!`,
         customMessage: `Au fost eliminate ${undoRes.removedGestiuneRows} poziții din Gestiune (cod ${undoRes.removedGestiuneCode}) și actualizate formulele TOTAL.`
       });
@@ -542,12 +591,13 @@ export function App() {
     setErrorMsg('');
     try {
       const analysis = await analyzeExcelWorkbook(snap.buffer);
-      let saveResult = { savedInPlace: false, fileName: snap.fileName };
-      if (excelState.connected && (excelState.isLocalApi || excelState.isNativeHandle)) {
+      let saveResult = { savedInPlace: false, savedAs: false, cancelled: false, fileName: snap.fileName };
+      if (excelState.connected && (saveMode === 'save_as' || excelState.isLocalApi || excelState.isNativeHandle)) {
         saveResult = await saveRawExcelBuffer(snap.buffer, {
           handle: excelState.fileHandle,
           fileName: excelState.fileName || snap.fileName,
-          isLocalApi: excelState.isLocalApi
+          isLocalApi: excelState.isLocalApi,
+          saveMode
         });
       }
 
@@ -556,8 +606,11 @@ export function App() {
       });
 
       setSuccessResult({
-        fileName: excelState.fileName || snap.fileName,
+        fileName: saveResult?.fileName || excelState.fileName || snap.fileName,
         savedInPlace: saveResult?.savedInPlace,
+        savedAs: saveResult?.savedAs,
+        cancelled: saveResult?.cancelled,
+        methodText: saveResult?.methodText,
         title: 'Backup restaurat cu succes!',
         customMessage: `A fost încărcată versiunea „${snap.reason}” (${analysis.nirSheetsCount} NIR-uri).`
       });
@@ -587,17 +640,8 @@ export function App() {
   const handleDownloadBackup = async (backupId) => {
     const snap = await getBackupById(backupId);
     if (!snap || !snap.buffer) return;
-    const blob = new Blob([snap.buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BACKUP_${snap.createdAt.slice(0, 16).replace(/[:T]/g, '-')}_${snap.fileName}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const suggestedName = `BACKUP_${snap.createdAt.slice(0, 16).replace(/[:T]/g, '-')}_${snap.fileName}`;
+    await saveRawExcelBufferAs(snap.buffer, suggestedName);
   };
 
   const handleViewSheet = (sheetName) => {
@@ -640,6 +684,8 @@ export function App() {
         <SuccessBanner
           result={successResult}
           onDismiss={() => setSuccessResult(null)}
+          onSaveAs={excelState.connected ? handleSaveExcelAs : null}
+          savePickerSupported={supportsSaveFilePicker()}
         />
 
         {(errorMsg || excelError) && (
@@ -658,6 +704,9 @@ export function App() {
             processingInvoice={processingInvoice}
             onConnectExcel={handleConnectExcel}
             onDownloadExcel={handleDownloadExcel}
+            onSaveExcelAs={handleSaveExcelAs}
+            saveMode={saveMode}
+            onChangeSaveMode={handleChangeSaveMode}
             onFilesSelected={handleFilesSelected}
             onViewSheet={handleViewSheet}
             onNavigate={setActiveTab}
@@ -769,6 +818,7 @@ export function App() {
             <GestiuneView
               excelState={excelState}
               onDownloadExcel={handleDownloadExcel}
+              onSaveExcelAs={handleSaveExcelAs}
               onConnectExcel={handleConnectExcel}
             />
           </div>
@@ -810,6 +860,10 @@ export function App() {
               onAddConsumableRule={(kw) => setConsumableRules(addConsumableRule(kw))}
               onRemoveConsumableRule={(kw) => setConsumableRules(removeConsumableRule(kw))}
               onResetConsumableRules={() => setConsumableRules(resetConsumableRules())}
+              saveMode={saveMode}
+              onChangeSaveMode={handleChangeSaveMode}
+              savePickerSupported={supportsSaveFilePicker()}
+              onSaveExcelAs={handleSaveExcelAs}
             />
           </div>
         )}

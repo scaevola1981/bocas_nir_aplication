@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Wallet, FileCheck2, Package, ShieldCheck, AlertTriangle,
-  FolderOpen, Download, RefreshCw, ArrowRight, Eye, Lightbulb,
+  FolderOpen, FolderOutput, RefreshCw, ArrowRight, Eye, Lightbulb,
   FileArchive, CheckCircle2, HardDriveDownload, Sparkles
 } from 'lucide-react';
 import { DropZone } from './DropZone';
@@ -50,6 +50,9 @@ export function DashboardView({
   processingInvoice,
   onConnectExcel,
   onDownloadExcel,
+  onSaveExcelAs,
+  saveMode = 'direct',
+  onChangeSaveMode,
   onFilesSelected,
   onViewSheet,
   onNavigate
@@ -182,10 +185,45 @@ export function DashboardView({
             Panou Gestiune — <span className={styles.monthAccent}>{excelState.monthStr} {excelState.yearStr}</span>
           </h1>
           <div className={styles.heroMeta}>
-            <span className={canSaveDirect ? styles.saveBadgeDirect : styles.saveBadgeDownload}>
-              {canSaveDirect ? <CheckCircle2 size={13} /> : <HardDriveDownload size={13} />}
-              {canSaveDirect ? 'Salvare directă în fișier' : 'Salvare prin descărcare copie'}
-            </span>
+            {onChangeSaveMode ? (
+              <button
+                type="button"
+                className={
+                  saveMode === 'save_as'
+                    ? styles.saveBadgeSaveAs
+                    : canSaveDirect
+                      ? styles.saveBadgeDirect
+                      : styles.saveBadgeDownload
+                }
+                onClick={() => onChangeSaveMode(saveMode === 'save_as' ? 'direct' : 'save_as')}
+                title="Click pentru a schimba modul de salvare (direct / alege folderul)"
+              >
+                {saveMode === 'save_as' ? (
+                  <>
+                    <FolderOutput size={13} />
+                    <span>Mod: Alege folderul (Salvează ca...)</span>
+                    <span className={styles.badgeSwitchCue}>Schimbă</span>
+                  </>
+                ) : canSaveDirect ? (
+                  <>
+                    <CheckCircle2 size={13} />
+                    <span>Salvare directă în fișier</span>
+                    <span className={styles.badgeSwitchCue}>Schimbă</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDriveDownload size={13} />
+                    <span>Salvare prin descărcare copie</span>
+                    <span className={styles.badgeSwitchCue}>Schimbă</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <span className={canSaveDirect ? styles.saveBadgeDirect : styles.saveBadgeDownload}>
+                {canSaveDirect ? <CheckCircle2 size={13} /> : <HardDriveDownload size={13} />}
+                {canSaveDirect ? 'Salvare directă în fișier' : 'Salvare prin descărcare copie'}
+              </span>
+            )}
             <span className={styles.metaSep}>•</span>
             <span className={`${styles.nextCodeChip} tabularNums`}>
               Următorul: <strong>NIR {excelState.nextNirNum}</strong> · Cod <strong>{excelState.nextCod}</strong> · {nextNirCode}
@@ -206,10 +244,10 @@ export function DashboardView({
           <button
             type="button"
             className={styles.primarySoftBtn}
-            onClick={onDownloadExcel}
+            onClick={onSaveExcelAs || onDownloadExcel}
           >
-            <Download size={15} />
-            <span>Descarcă .xlsx</span>
+            <FolderOutput size={15} />
+            <span>Salvează ca...</span>
           </button>
         </div>
       </div>

@@ -177,14 +177,30 @@
 }
 
 .saveBadgeDirect,
-.saveBadgeDownload {
+.saveBadgeDownload,
+.saveBadgeSaveAs {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.2rem 0.6rem;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 700;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+button.saveBadgeDirect,
+button.saveBadgeDownload,
+button.saveBadgeSaveAs {
+  cursor: pointer;
+}
+
+button.saveBadgeDirect:hover,
+button.saveBadgeDownload:hover,
+button.saveBadgeSaveAs:hover {
+  transform: translateY(-1px);
+  border-color: currentColor;
 }
 
 .saveBadgeDirect {
@@ -195,6 +211,20 @@
 .saveBadgeDownload {
   background: var(--accent-orange-soft);
   color: var(--accent-orange);
+}
+
+.saveBadgeSaveAs {
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+}
+
+.badgeSwitchCue {
+  font-size: 0.66rem;
+  font-weight: 700;
+  opacity: 0.78;
+  padding-left: 0.35rem;
+  margin-left: 0.1rem;
+  border-left: 1px solid currentColor;
 }
 
 .metaSep {

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
   ShieldCheck, AlertTriangle, Sparkles, RefreshCw, History,
-  RotateCcw, Download, Tag, Plus, X, RotateCw
+  RotateCcw, Download, Tag, Plus, X, RotateCw,
+  FolderOutput, HardDrive, CheckCircle2, Info
 } from 'lucide-react';
 import styles from './MaintenanceView.module.css';
 
@@ -34,7 +35,11 @@ export function MaintenanceView({
   onDownloadBackup,
   onAddConsumableRule,
   onRemoveConsumableRule,
-  onResetConsumableRules
+  onResetConsumableRules,
+  saveMode = 'direct',
+  onChangeSaveMode,
+  savePickerSupported = false,
+  onSaveExcelAs
 }) {
   const [newRule, setNewRule] = useState('');
 
@@ -47,6 +52,77 @@ export function MaintenanceView({
 
   return (
     <div className={styles.grid}>
+      {/* Card 0: Destinație Salvare Excel (.xlsx) */}
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <div className={`${styles.cardIconBadge} ${styles.badgeCyan}`}>
+              <FolderOutput size={19} />
+            </div>
+            <div>
+              <h3>Destinație Salvare Excel (.xlsx)</h3>
+              <p>Alege dacă modificările suprascriu direct fișierul deschis sau dacă vrei să alegi folderul și numele la fiecare salvare.</p>
+            </div>
+          </div>
+
+          {excelState.connected && onSaveExcelAs && (
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={onSaveExcelAs}
+            >
+              <FolderOutput size={14} />
+              <span>Salvează o copie acum...</span>
+            </button>
+          )}
+        </div>
+
+        <div className={styles.modeGrid}>
+          <button
+            type="button"
+            className={`${styles.modeOption} ${saveMode === 'direct' ? styles.modeOptionActive : ''}`}
+            onClick={() => onChangeSaveMode?.('direct')}
+          >
+            <div className={styles.modeOptionHead}>
+              <div className={styles.modeOptionTitle}>
+                <HardDrive size={16} />
+                <span>Salvare directă în fișierul original</span>
+              </div>
+              {saveMode === 'direct' && <CheckCircle2 size={16} className={styles.modeCheck} />}
+            </div>
+            <p className={styles.modeOptionDesc}>
+              Actualizează instant fișierul Excel conectat, fără a crea copii duplicate.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.modeOption} ${saveMode === 'save_as' ? styles.modeOptionActive : ''}`}
+            onClick={() => onChangeSaveMode?.('save_as')}
+          >
+            <div className={styles.modeOptionHead}>
+              <div className={styles.modeOptionTitle}>
+                <FolderOutput size={16} />
+                <span>Alege folderul de fiecare dată (Salvează ca...)</span>
+              </div>
+              {saveMode === 'save_as' && <CheckCircle2 size={16} className={styles.modeCheck} />}
+            </div>
+            <p className={styles.modeOptionDesc}>
+              Deschide fereastra PC-ului pentru a alege exact folderul și numele fișierului la fiecare salvare.
+            </p>
+          </button>
+        </div>
+
+        {!savePickerSupported && (
+          <div className={styles.pickerNote}>
+            <Info size={14} />
+            <span>
+              Browserul curent (ex. Safari/Firefox) salvează copiile automat în folderul <strong>Downloads</strong>. Pentru alegerea liberă a folderului folosește Google Chrome sau Microsoft Edge.
+            </span>
+          </div>
+        )}
+      </section>
+
       {/* Card 1: Audit Integritate Registru */}
       <section className={styles.card}>
         <div className={styles.cardHeader}>
