@@ -20,35 +20,51 @@
   --danger-light: #fef2f2;
   --danger-soft: #fef2f2;
 
-  /* Crisp Flat Surfaces */
-  --bg-main: #f1f5f9;
+  /* Crisp Bento Financial Dashboard Surfaces */
+  --bg-main: #f3f4f8;
   --bg-surface: #ffffff;
   --bg-sidebar: #ffffff;
-  --bg-subtle: #f8fafc;
+  --bg-subtle: #f8f9fc;
   --bg-card: #ffffff;
-  --bg-convex: #f8fafc;
-  --bg-concave: #f1f5f9;
-  --bg-panel: #f8fafc;
+  --bg-convex: #f8f9fc;
+  --bg-concave: #f1f3f9;
+  --bg-panel: #f8f9fc;
 
-  /* Subtle Elevation Shadows (replaces heavy neumorphism) */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+  /* Vibrant Accent Palette (Zentra / Elegostra inspired) */
+  --accent-indigo: #4f46e5;
+  --accent-indigo-soft: #eef2ff;
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: #ecfdf5;
+  --accent-orange: #f97316;
+  --accent-orange-soft: #fff7ed;
+  --accent-pink: #ec4899;
+  --accent-pink-soft: #fdf2f8;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-soft: #ecfeff;
+  --accent-rose: #e11d48;
+  --accent-rose-soft: #fff1f2;
+  --nav-pill-active-bg: #18181b;
+  --nav-pill-active-text: #ffffff;
+
+  /* Soft Bento Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 6px 20px -4px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.14);
 
   /* Backwards-compatible shadow aliases */
   --neu-flat: var(--shadow-sm);
-  --neu-flat-hover: 0 8px 20px rgba(15, 23, 42, 0.09);
+  --neu-flat-hover: 0 10px 26px -4px rgba(15, 23, 42, 0.1);
   --neu-flat-sm: var(--shadow-xs);
   --neu-flat-xs: var(--shadow-xs);
   --neu-pressed: inset 0 1px 2px rgba(15, 23, 42, 0.06);
   --neu-pressed-deep: inset 0 2px 4px rgba(15, 23, 42, 0.08);
 
   /* Crisp 1px Borders */
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --border-focus: #2563eb;
-  --neu-border: 1px solid #e2e8f0;
-  --neu-border-subtle: 1px solid #e2e8f0;
+  --border: #e6e8f0;
+  --border-strong: #d4d8e4;
+  --border-focus: #4f46e5;
+  --neu-border: 1px solid #e6e8f0;
+  --neu-border-subtle: 1px solid #e6e8f0;
 
   /* Typography */
   --text-main: #0f172a;
@@ -57,18 +73,18 @@
   --font-mono: 'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
   /* Buttons */
-  --btn-border-blue: #cbd5e1;
-  --btn-border-hover: #2563eb;
+  --btn-border-blue: #d4d8e4;
+  --btn-border-hover: #4f46e5;
   --btn-text-blue: #1e293b;
-  --btn-bg-hover: #2563eb;
+  --btn-bg-hover: #4f46e5;
   --btn-shadow-soft: var(--shadow-xs);
-  --btn-shadow-hover: 0 2px 8px rgba(37, 99, 235, 0.25);
+  --btn-shadow-hover: 0 2px 8px rgba(79, 70, 229, 0.25);
 
   /* Border Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 }
 
 /* Dark Mode — Clean High-Contrast Accounting Slate */
@@ -101,6 +117,22 @@
   --bg-convex: #162033;
   --bg-concave: #0f172a;
   --bg-panel: #0f172a;
+
+  /* Vibrant Accents — Dark Mode */
+  --accent-indigo: #818cf8;
+  --accent-indigo-soft: rgba(99, 102, 241, 0.16);
+  --accent-emerald: #34d399;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.16);
+  --accent-orange: #fb923c;
+  --accent-orange-soft: rgba(249, 115, 22, 0.16);
+  --accent-pink: #f472b6;
+  --accent-pink-soft: rgba(236, 72, 153, 0.16);
+  --accent-cyan: #22d3ee;
+  --accent-cyan-soft: rgba(6, 182, 212, 0.16);
+  --accent-rose: #fb7185;
+  --accent-rose-soft: rgba(225, 29, 72, 0.18);
+  --nav-pill-active-bg: #4f46e5;
+  --nav-pill-active-text: #ffffff;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);

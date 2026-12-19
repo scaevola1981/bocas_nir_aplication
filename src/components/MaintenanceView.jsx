@@ -51,7 +51,9 @@ export function MaintenanceView({
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardTitleGroup}>
-            <ShieldCheck size={20} className={styles.iconPrimary} />
+            <div className={`${styles.cardIconBadge} ${styles.badgeIndigo}`}>
+              <ShieldCheck size={19} />
+            </div>
             <div>
               <h3>Audit Integritate Registru (NIR ↔ Gestiune)</h3>
               <p>Verifică automat egalitatea sumelor, codurile duplicate și structura foilor NIR.</p>
@@ -100,7 +102,9 @@ export function MaintenanceView({
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardTitleGroup}>
-            <History size={20} className={styles.iconPrimary} />
+            <div className={`${styles.cardIconBadge} ${styles.badgeEmerald}`}>
+              <History size={19} />
+            </div>
             <div>
               <h3>Backup-uri Automate Locale (IndexedDB)</h3>
               <p>Înainte de fiecare modificare, o copie a registrului se salvează automat local (ultimele 15 versiuni).</p>
@@ -159,7 +163,9 @@ export function MaintenanceView({
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardTitleGroup}>
-            <Tag size={20} className={styles.iconPrimary} />
+            <div className={`${styles.cardIconBadge} ${styles.badgeOrange}`}>
+              <Tag size={19} />
+            </div>
             <div>
               <h3>Reguli Consumabile (Auto-Exclude)</h3>
               <p>Articolele a căror denumire conține aceste cuvinte cheie vor fi debifate automat la importul facturilor.</p>

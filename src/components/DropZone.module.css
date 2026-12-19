@@ -45,16 +45,17 @@
 }
 
 .uploadIcon {
-  width: 58px;
-  height: 58px;
-  border-radius: 14px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  border: 1px solid rgba(37, 99, 235, 0.18);
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  color: #ffffff;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
 }
 
 .dropTitle {
@@ -98,9 +99,9 @@
 }
 
 .fileBadgePrimary {
-  background: var(--primary-soft);
-  color: var(--primary);
-  border-color: rgba(37, 99, 235, 0.22);
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+  border-color: rgba(79, 70, 229, 0.24);
 }
 
 .securityBadge {
@@ -111,9 +112,9 @@
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
-  background: var(--success-soft);
-  color: var(--success);
-  border: 1px solid rgba(22, 163, 74, 0.22);
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+  border: 1px solid rgba(16, 185, 129, 0.24);
 }
 
 .warningNote {

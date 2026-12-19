@@ -37,7 +37,7 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Interfață desktop nouă (Sidebar + 4 ecrane):</strong> Navigare rapidă între <em>Import Facturi</em>, <em>Registru Gestiune</em> cu căutare, <em>Arhivă NIR-uri</em> și <em>Backup &amp; Reparații</em>, plus <strong>Print A4 / PDF</strong> oficial pentru NIR.
+                <strong>Dashboard Bento Modern &amp; Colorat:</strong> Navigare tip pill în bara de sus, 4 carduri KPI live, grafic interactiv <em>Evoluție Intrări pe NIR</em>, top furnizori cu bare colorate și card de <em>Insights &amp; Status</em>.
               </span>
             </li>
             <li>
@@ -49,7 +49,7 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
-                <strong>Import SPV .zip &amp; verificare editabilă:</strong> Suport direct pentru arhivele <code>.zip</code> ANAF, editare furnizor/factură/dată, adăugare linii manual, reconciliere totaluri și auto-excludere consumabile.
+                <strong>Import SPV .zip, Print A4 &amp; verificare editabilă:</strong> Suport direct pentru arhivele <code>.zip</code> ANAF, editare antet/linii manual, auto-excludere consumabile și tipărire A4 oficială.
               </span>
             </li>
           </ul>

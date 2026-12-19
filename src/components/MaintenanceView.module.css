@@ -8,8 +8,8 @@
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 1.25rem 1.35rem;
-  box-shadow: var(--shadow-xs);
+  padding: 1.3rem 1.4rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .cardHeader {
@@ -27,8 +27,33 @@
   gap: 0.7rem;
 }
 
+.cardIconBadge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.badgeIndigo {
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+}
+
+.badgeEmerald {
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
+.badgeOrange {
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange);
+}
+
 .iconPrimary {
-  color: var(--primary);
+  color: var(--accent-indigo);
   margin-top: 2px;
   flex-shrink: 0;
 }

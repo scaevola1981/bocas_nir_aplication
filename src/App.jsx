@@ -2,8 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShieldCheck, AlertTriangle, Eye, HelpCircle, ArrowRight
 } from 'lucide-react';
-import { Sidebar } from './components/Sidebar';
-import { Header } from './components/Header';
+import { TopNav } from './components/TopNav';
+import { DashboardView } from './components/DashboardView';
 import { DropZone } from './components/DropZone';
 import { NirReviewModal } from './components/NirReviewModal';
 import { NirViewModal } from './components/NirViewModal';
@@ -44,18 +44,11 @@ import { recordIncident } from './services/localHealthStore';
 import { initUpdateManager, applyAppUpdate } from './services/updateManager';
 import styles from './App.module.css';
 
-const SECTION_TITLES = {
-  import: 'Import Facturi',
-  gestiune: 'Registru Gestiune',
-  archive: 'Arhivă NIR-uri',
-  maintenance: 'Backup & Reparații'
-};
-
 export function App() {
   const [activeView, setActiveView] = useState(() => {
     return new URLSearchParams(window.location.search).get('view') === 'devops' ? 'devops' : 'app';
   });
-  const [activeTab, setActiveTab] = useState('import');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [showHelpModal, setShowHelpModal] = useState(false);
 
   const [excelState, setExcelState] = useState({
@@ -177,10 +170,10 @@ export function App() {
     }
   };
 
-  // 1. Connect Local Excel File
   const handleConnectExcel = async () => {
     setLoadingExcel(true);
     setExcelError('');
+    setErrorMsg('');
     let fileData = null;
     try {
       fileData = await openLocalExcelFile();
@@ -197,20 +190,19 @@ export function App() {
         isNativeHandle: Boolean(fileData.isNativeHandle)
       });
       setSuccessResult(null);
-      setErrorMsg('');
     } catch (err) {
       console.error(err);
       recordIncident('connect_excel', err.message, { stack: err.stack, fileName: fileData?.fileName || fileData?.handle?.name }, 'CRITIC');
       setExcelError(`Eroare la deschiderea fișierului Excel: ${err.message}`);
+      setErrorMsg(`Eroare la deschiderea fișierului Excel: ${err.message}`);
     } finally {
       setLoadingExcel(false);
     }
   };
 
-  // 2. Handle Invoices Dropped (.zip SPV, .xml, .pdf)
   const handleFilesSelected = async (files) => {
     if (!excelState.connected) {
-      setErrorMsg('Conectează mai întâi registrul Excel de gestiune din bara laterală din stânga.');
+      setErrorMsg('Conectează mai întâi registrul Excel de gestiune folosind butonul „Conectează Excel”.');
       return;
     }
 
@@ -287,7 +279,6 @@ export function App() {
     }
   };
 
-  // 3. Review Modal Actions
   const handleHeaderChange = (field, value) => {
     setCurrentReviewInvoice((prev) => {
       if (!prev) return prev;
@@ -382,7 +373,6 @@ export function App() {
     });
   };
 
-  // 4. Confirm & Write to Excel (with automatic backup)
   const handleConfirmNir = async (forceDuplicate = false) => {
     if (!currentReviewInvoice || !excelState.workbook) return;
 
@@ -390,7 +380,6 @@ export function App() {
     setErrorMsg('');
 
     try {
-      // Save automatic local backup BEFORE mutating workbook
       await createSafetyBackup(
         `Înainte de adăugare NIR ${excelState.nextNirNum}`,
         `NIR ${excelState.nextNirNum}`
@@ -614,147 +603,166 @@ export function App() {
   const recentNirs = (auditResult?.nirSummaries || []).slice(0, 5);
 
   return (
-    <div className={styles.shell}>
-      <Sidebar
+    <div className={styles.appShell}>
+      <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         excelState={excelState}
         loadingExcel={loadingExcel}
-        excelError={excelError}
         auditResult={auditResult}
         backupsCount={backups.length}
         onConnectExcel={handleConnectExcel}
-        onDownloadExcel={handleDownloadExcel}
+        onOpenHelp={() => setShowHelpModal(true)}
+        theme={theme}
+        onToggleTheme={() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))}
+        hasUpdate={hasUpdate}
+        onOpenUpdateModal={() => setShowUpdateModal(true)}
       />
 
-      <div className={styles.workspace}>
-        <Header
-          sectionTitle={SECTION_TITLES[activeTab] || 'Import Facturi'}
-          excelConnected={excelState.connected}
-          yearStr={excelState.yearStr}
-          monthStr={excelState.monthStr}
-          nextNir={excelState.nextNirNum}
-          nextCod={excelState.nextCod}
-          onOpenHelp={() => setShowHelpModal(true)}
-          theme={theme}
-          onToggleTheme={() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))}
-          hasUpdate={hasUpdate}
-          onOpenUpdateModal={() => setShowUpdateModal(true)}
+      <main className={`${styles.mainContent} no-print`}>
+        <SuccessBanner
+          result={successResult}
+          onDismiss={() => setSuccessResult(null)}
         />
 
-        <main className={`${styles.mainContent} no-print`}>
-          <SuccessBanner
-            result={successResult}
-            onDismiss={() => setSuccessResult(null)}
+        {(errorMsg || excelError) && (
+          <div className={styles.errorBanner}>
+            <span>{errorMsg || excelError}</span>
+            <button type="button" onClick={() => { setErrorMsg(''); setExcelError(''); }}>✕</button>
+          </div>
+        )}
+
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            excelState={excelState}
+            auditResult={auditResult}
+            backupsCount={backups.length}
+            loadingExcel={loadingExcel}
+            processingInvoice={processingInvoice}
+            onConnectExcel={handleConnectExcel}
+            onDownloadExcel={handleDownloadExcel}
+            onFilesSelected={handleFilesSelected}
+            onViewSheet={handleViewSheet}
+            onNavigate={setActiveTab}
           />
+        )}
 
-          {errorMsg && (
-            <div className={styles.errorBanner}>
-              <span>{errorMsg}</span>
-              <button type="button" onClick={() => setErrorMsg('')}>✕</button>
+        {activeTab === 'import' && (
+          <div className={styles.importStack}>
+            <div className={styles.sectionHeader}>
+              <h1>Import Facturi</h1>
+              <p>Încarcă arhive <strong>.zip</strong> din SPV ANAF, fișiere <strong>.xml</strong> e-Factura sau facturi <strong>.pdf</strong>.</p>
             </div>
-          )}
 
-          {activeTab === 'import' && (
-            <div className={styles.importStack}>
-              <DropZone
-                onFilesSelected={handleFilesSelected}
-                disabled={!excelState.connected}
-                processing={processingInvoice}
-              />
+            <DropZone
+              onFilesSelected={handleFilesSelected}
+              disabled={!excelState.connected}
+              processing={processingInvoice}
+            />
 
-              {excelState.connected && auditResult && (
-                <div
-                  className={auditResult.ok && auditResult.issues.length === 0 ? styles.healthOk : styles.healthWarn}
-                  onClick={() => setActiveTab('maintenance')}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <div className={styles.healthLeft}>
-                    {auditResult.ok && auditResult.issues.length === 0 ? (
-                      <ShieldCheck size={18} />
-                    ) : (
-                      <AlertTriangle size={18} />
-                    )}
-                    <span>
-                      {auditResult.ok && auditResult.issues.length === 0
-                        ? `Registru verificat: ${auditResult.totalNirs} NIR-uri • ${auditResult.totalGestiuneProducts} poziții • 0 neconcordanțe`
-                        : `Audit registru: ${auditResult.issues.length} observații detectate — apasă pentru detalii și reparații`}
-                    </span>
-                  </div>
-                  <span className={styles.healthLink}>
-                    Backup &amp; Audit <ArrowRight size={14} />
+            {excelState.connected && auditResult && (
+              <div
+                className={auditResult.ok && auditResult.issues.length === 0 ? styles.healthOk : styles.healthWarn}
+                onClick={() => setActiveTab('maintenance')}
+                role="button"
+                tabIndex={0}
+              >
+                <div className={styles.healthLeft}>
+                  {auditResult.ok && auditResult.issues.length === 0 ? (
+                    <ShieldCheck size={18} />
+                  ) : (
+                    <AlertTriangle size={18} />
+                  )}
+                  <span>
+                    {auditResult.ok && auditResult.issues.length === 0
+                      ? `Registru verificat: ${auditResult.totalNirs} NIR-uri • ${auditResult.totalGestiuneProducts} poziții • 0 neconcordanțe`
+                      : `Audit registru: ${auditResult.issues.length} observații detectate — apasă pentru detalii și reparații`}
                   </span>
                 </div>
-              )}
+                <span className={styles.healthLink}>
+                  Backup &amp; Audit <ArrowRight size={14} />
+                </span>
+              </div>
+            )}
 
-              {excelState.connected && recentNirs.length > 0 && (
-                <section className={styles.recentCard}>
-                  <div className={styles.recentHeader}>
-                    <h3>Activitate recentă</h3>
-                    <button
-                      type="button"
-                      className={styles.textLinkBtn}
-                      onClick={() => setActiveTab('archive')}
-                    >
-                      Vezi toate ({auditResult?.totalNirs || recentNirs.length}) <ArrowRight size={13} />
-                    </button>
-                  </div>
-                  <div className={styles.recentList}>
-                    {recentNirs.map((s) => (
-                      <div key={s.sheetName} className={styles.recentRow}>
-                        <div className={styles.recentMain}>
-                          <strong className="tabularNums">NIR {s.nirNumber}</strong>
-                          <span className={styles.recentSep}>•</span>
-                          <span className={styles.recentSupplier}>{s.supplierName || '—'}</span>
-                          <span className={styles.recentMeta}>
-                            {s.itemsCount} poz. • {s.invoiceDate || '—'}
-                          </span>
-                        </div>
-                        <div className={styles.recentRight}>
-                          <strong className="tabularNums">{s.nirTotal.toFixed(2)} lei</strong>
-                          <button
-                            type="button"
-                            className={styles.miniViewBtn}
-                            onClick={() => handleViewSheet(s.sheetName)}
-                          >
-                            <Eye size={13} /> Vezi / Print
-                          </button>
-                        </div>
+            {excelState.connected && recentNirs.length > 0 && (
+              <section className={styles.recentCard}>
+                <div className={styles.recentHeader}>
+                  <h3>Activitate recentă</h3>
+                  <button
+                    type="button"
+                    className={styles.textLinkBtn}
+                    onClick={() => setActiveTab('archive')}
+                  >
+                    Vezi toate ({auditResult?.totalNirs || recentNirs.length}) <ArrowRight size={13} />
+                  </button>
+                </div>
+                <div className={styles.recentList}>
+                  {recentNirs.map((s) => (
+                    <div key={s.sheetName} className={styles.recentRow}>
+                      <div className={styles.recentMain}>
+                        <strong className="tabularNums">NIR {s.nirNumber}</strong>
+                        <span className={styles.recentSep}>•</span>
+                        <span className={styles.recentSupplier}>{s.supplierName || '—'}</span>
+                        <span className={styles.recentMeta}>
+                          {s.itemsCount} poz. • {s.invoiceDate || '—'}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+                      <div className={styles.recentRight}>
+                        <strong className="tabularNums">{s.nirTotal.toFixed(2)} lei</strong>
+                        <button
+                          type="button"
+                          className={styles.miniViewBtn}
+                          onClick={() => handleViewSheet(s.sheetName)}
+                        >
+                          <Eye size={13} /> Vezi / Print
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
-              {!excelState.connected && (
-                <section className={styles.helpCard}>
-                  <div className={styles.helpIcon}>
-                    <HelpCircle size={20} />
-                  </div>
-                  <div>
-                    <h4 className={styles.helpTitle}>Cum începi?</h4>
-                    <ol className={styles.helpList}>
-                      <li>Din bara laterală stânga, apasă <strong>Alege Fișierul Excel</strong> și selectează registrul tău <code>.xlsx</code>.</li>
-                      <li>Trage aici una sau mai multe facturi (<strong>.zip</strong> din SPV ANAF, <strong>.xml</strong> sau <strong>.pdf</strong>).</li>
-                      <li>Verifică și debifează consumabilele — poți edita și furnizorul, nr. facturii, data sau adăuga linii manual.</li>
-                      <li>Apeși <strong>Trimite în Excel</strong> — se salvează automat un <strong>backup local</strong> înainte de fiecare modificare.</li>
-                    </ol>
-                  </div>
-                </section>
-              )}
+            {!excelState.connected && (
+              <section className={styles.helpCard}>
+                <div className={styles.helpIcon}>
+                  <HelpCircle size={20} />
+                </div>
+                <div>
+                  <h4 className={styles.helpTitle}>Cum începi?</h4>
+                  <ol className={styles.helpList}>
+                    <li>Apasă <strong>Conectează Excel</strong> din bara de sus și alege registrul tău <code>.xlsx</code>.</li>
+                    <li>Trage aici una sau mai multe facturi (<strong>.zip</strong> din SPV ANAF, <strong>.xml</strong> sau <strong>.pdf</strong>).</li>
+                    <li>Verifică și debifează consumabilele — poți edita furnizorul, nr. facturii, data sau adăuga linii manual.</li>
+                    <li>Apeși <strong>Trimite în Excel</strong> — se salvează automat un <strong>backup local</strong> înainte de fiecare modificare.</li>
+                  </ol>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'gestiune' && (
+          <div className={styles.importStack}>
+            <div className={styles.sectionHeader}>
+              <h1>Registru Gestiune</h1>
+              <p>Caută instant după denumire produs, cod produs sau număr de NIR.</p>
             </div>
-          )}
-
-          {activeTab === 'gestiune' && (
             <GestiuneView
               excelState={excelState}
               onDownloadExcel={handleDownloadExcel}
               onConnectExcel={handleConnectExcel}
             />
-          )}
+          </div>
+        )}
 
-          {activeTab === 'archive' && (
+        {activeTab === 'archive' && (
+          <div className={styles.importStack}>
+            <div className={styles.sectionHeader}>
+              <h1>Arhivă NIR-uri</h1>
+              <p>Toate notele de intrare recepție din registru, cu previzualizare, Print A4 și anulare sigură a ultimului NIR.</p>
+            </div>
             <NirArchiveView
               excelState={excelState}
               auditResult={auditResult}
@@ -763,9 +771,15 @@ export function App() {
               undoing={undoing}
               onConnectExcel={handleConnectExcel}
             />
-          )}
+          </div>
+        )}
 
-          {activeTab === 'maintenance' && (
+        {activeTab === 'maintenance' && (
+          <div className={styles.importStack}>
+            <div className={styles.sectionHeader}>
+              <h1>Backup &amp; Reparații</h1>
+              <p>Audit automat de reconciliere, copii de siguranță locale și reguli de auto-excludere consumabile.</p>
+            </div>
             <MaintenanceView
               excelState={excelState}
               auditResult={auditResult}
@@ -780,9 +794,9 @@ export function App() {
               onRemoveConsumableRule={(kw) => setConsumableRules(removeConsumableRule(kw))}
               onResetConsumableRules={() => setConsumableRules(resetConsumableRules())}
             />
-          )}
-        </main>
-      </div>
+          </div>
+        )}
+      </main>
 
       {currentReviewInvoice && (
         <NirReviewModal

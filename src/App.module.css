@@ -1,6 +1,7 @@
-.shell {
+.appShell {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   background: var(--bg-main);
 }
 
@@ -9,19 +10,28 @@
   background: var(--bg-main);
 }
 
-.workspace {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 .mainContent {
   flex: 1;
   width: 100%;
-  max-width: 1280px;
+  max-width: 1380px;
   margin: 0 auto;
-  padding: 1.35rem 1.5rem 2.25rem;
+  padding: 1.35rem 1.5rem 2.5rem;
+}
+
+.sectionHeader {
+  margin-bottom: 0.15rem;
+}
+
+.sectionHeader h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+}
+
+.sectionHeader p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
 }
 
 .importStack {
@@ -31,9 +41,9 @@
 }
 
 .errorBanner {
-  background: var(--danger-soft);
-  border: 1px solid rgba(220, 38, 38, 0.35);
-  color: var(--danger);
+  background: var(--accent-rose-soft);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: var(--accent-rose);
   padding: 0.85rem 1.1rem;
   border-radius: var(--radius-lg);
   margin-bottom: 1rem;
@@ -46,7 +56,7 @@
 }
 
 .errorBanner button {
-  color: var(--danger);
+  color: var(--accent-rose);
   font-size: 1rem;
   padding: 0.2rem 0.5rem;
   border-radius: var(--radius-sm);
@@ -58,7 +68,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.8rem 1.1rem;
+  padding: 0.85rem 1.15rem;
   border-radius: var(--radius-lg);
   font-size: 0.86rem;
   font-weight: 600;
@@ -68,15 +78,15 @@
 }
 
 .healthOk {
-  background: var(--success-soft);
-  color: var(--success);
-  border-color: rgba(22, 163, 74, 0.22);
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+  border-color: rgba(16, 185, 129, 0.24);
 }
 
 .healthWarn {
-  background: var(--warning-soft);
-  color: var(--warning);
-  border-color: rgba(217, 119, 6, 0.28);
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange);
+  border-color: rgba(249, 115, 22, 0.28);
 }
 
 .healthOk:hover,
@@ -102,8 +112,8 @@
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 1.1rem 1.25rem;
-  box-shadow: var(--shadow-xs);
+  padding: 1.2rem 1.35rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .recentHeader {
@@ -114,7 +124,7 @@
 }
 
 .recentHeader h3 {
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -123,9 +133,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--primary);
+  color: var(--accent-indigo);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .recentList {
@@ -138,7 +148,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.6rem 0.2rem;
+  padding: 0.65rem 0.2rem;
   border-top: 1px solid var(--border);
   flex-wrap: wrap;
 }
@@ -178,19 +188,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.28rem 0.6rem;
-  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
-  color: var(--primary);
+  color: var(--accent-indigo);
   font-family: inherit;
   font-size: 0.76rem;
   font-weight: 600;
 }
 
 .miniViewBtn:hover {
-  background: var(--primary-soft);
-  border-color: var(--primary);
+  background: var(--accent-indigo-soft);
+  border-color: var(--accent-indigo);
 }
 
 .helpCard {
@@ -201,15 +211,15 @@
   display: flex;
   align-items: flex-start;
   gap: 1rem;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .helpIcon {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: var(--primary-soft);
-  color: var(--primary);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -232,10 +242,4 @@
 
 .helpList strong {
   color: var(--text-main);
-}
-
-@media (max-width: 900px) {
-  .shell {
-    flex-direction: column;
-  }
 }
