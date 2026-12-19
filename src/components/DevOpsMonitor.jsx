@@ -29,6 +29,7 @@ import {
   recordIncident
 } from '../services/localHealthStore';
 import { parseInvoiceXml } from '../services/xmlParser';
+import { ConfirmModal } from './ConfirmModal';
 import styles from './DevOpsMonitor.module.css';
 
 export function DevOpsMonitor({ excelState, onBackToApp }) {
@@ -38,6 +39,7 @@ export function DevOpsMonitor({ excelState, onBackToApp }) {
   const [runningTest, setRunningTest] = useState(null);
   const [testResult, setTestResult] = useState(null);
   const [expandedIncidentId, setExpandedIncidentId] = useState(null);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Ceas în timp real
   useEffect(() => {
@@ -167,14 +169,17 @@ export function DevOpsMonitor({ excelState, onBackToApp }) {
   };
 
   const handleClearLogs = () => {
-    if (window.confirm('Sigur doriți să curățați istoricul tuturor incidentelor locale?')) {
-      clearIncidents();
-      setTestResult({
-        type: 'success',
-        msg: 'Toate log-urile de incidente au fost șterse din memoria locală.'
-      });
-      setTimeout(() => setTestResult(null), 3000);
-    }
+    setShowClearConfirm(true);
+  };
+
+  const confirmClearLogs = () => {
+    setShowClearConfirm(false);
+    clearIncidents();
+    setTestResult({
+      type: 'success',
+      msg: 'Toate log-urile de incidente au fost șterse din memoria locală.'
+    });
+    setTimeout(() => setTestResult(null), 3000);
   };
 
   const handleExportReport = () => {
@@ -183,7 +188,11 @@ export function DevOpsMonitor({ excelState, onBackToApp }) {
 
   const handleCopyStack = (text) => {
     navigator.clipboard.writeText(text);
-    alert('Detaliile tehnice au fost copiate în clipboard!');
+    setTestResult({
+      type: 'success',
+      msg: 'Detaliile tehnice au fost copiate în clipboard!'
+    });
+    setTimeout(() => setTestResult(null), 3000);
   };
 
   return (
@@ -556,6 +565,17 @@ export function DevOpsMonitor({ excelState, onBackToApp }) {
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={showClearConfirm}
+        variant="danger"
+        title="Cureți toate log-urile?"
+        message="Istoricul tuturor incidentelor locale salvate în această sesiune va fi șters."
+        confirmText="Șterge log-urile"
+        cancelText="Anulează"
+        onConfirm={confirmClearLogs}
+        onCancel={() => setShowClearConfirm(false)}
+      />
     </div>
   );
 }

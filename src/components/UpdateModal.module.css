@@ -20,13 +20,13 @@
 }
 
 .modalCard {
-  background: var(--bg-card);
-  border: var(--neu-border);
-  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
   width: 100%;
   max-width: 520px;
   padding: 2.25rem 2rem 1.75rem 2rem;
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), var(--neu-flat);
+  box-shadow: var(--shadow-lg);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -70,16 +70,21 @@
 }
 
 .iconCircle {
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
-  border: 2px solid #38bdf8;
-  box-shadow: 0 10px 25px rgba(2, 132, 199, 0.25), var(--neu-flat-sm);
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 26px rgba(79, 70, 229, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
+}
+
+.iconCircle svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }
 
 .title {
@@ -177,21 +182,20 @@
 }
 
 .laterBtn {
-  padding: 0.75rem 1.25rem;
-  background: var(--bg-convex);
-  border: var(--neu-border);
-  box-shadow: var(--neu-flat-xs);
+  padding: 0.72rem 1.25rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   color: var(--text-sub);
   font-weight: 700;
   font-size: 0.9rem;
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .laterBtn:hover:not(:disabled) {
   color: var(--text-main);
-  background: #f1f5f9;
+  background: var(--bg-subtle);
 }
 
 .updateBtn {
@@ -200,22 +204,21 @@
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  padding: 0.75rem 1.35rem;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  padding: 0.72rem 1.35rem;
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
   color: #ffffff;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   font-weight: 800;
   font-size: 0.925rem;
-  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.35);
   cursor: pointer;
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .updateBtn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.5);
-  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  filter: brightness(1.06);
 }
 
 .updateBtn:active:not(:disabled) {
@@ -237,23 +240,14 @@
 }
 
 /* Dark Mode support */
-[data-theme="dark"] .infoBox {
-  background: #064e3b !important;
-  border-color: #059669 !important;
-  color: #a7f3d0 !important;
+:global([data-theme="dark"]) .infoBox {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #6ee7b7;
 }
 
-[data-theme="dark"] .iconCircle {
-  background: #0f2b48 !important;
-  border-color: #0284c7 !important;
-}
-
-[data-theme="dark"] .changesCard {
-  background: #1e293b !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-[data-theme="dark"] .laterBtn:hover:not(:disabled) {
-  background: #1e293b !important;
+:global([data-theme="dark"]) .changesCard {
+  background: var(--bg-subtle);
+  border-color: var(--border);
 }
 

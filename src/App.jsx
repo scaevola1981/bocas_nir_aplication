@@ -13,6 +13,7 @@ import { MaintenanceView } from './components/MaintenanceView';
 import { SuccessBanner } from './components/SuccessBanner';
 import { InstructionsModal } from './components/InstructionsModal';
 import { UpdateModal } from './components/UpdateModal';
+import { ConfirmModal } from './components/ConfirmModal';
 import { DevOpsMonitor } from './components/DevOpsMonitor';
 import { openLocalExcelFile, saveExcelFile, saveRawExcelBuffer } from './services/fileSystem';
 import {
@@ -91,6 +92,7 @@ export function App() {
   const [inspectedNir, setInspectedNir] = useState(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
 
   const [theme, setTheme] = useState(() => localStorage.getItem('bocas_theme') || 'light');
 
@@ -487,14 +489,9 @@ export function App() {
     }
   };
 
-  const handleUndoLastNir = async () => {
+  const executeUndoLastNir = async () => {
+    setConfirmDialog(null);
     if (!excelState.workbook || !excelState.maxNirNum) return;
-    const confirmed = window.confirm(
-      `Sigur dorești să anulezi NIR ${excelState.maxNirNum}?\n\n` +
-      `Se va șterge foaia "${excelState.lastNirSheetName}" și rândurile aferente din Gestiune.\n` +
-      `O copie de backup se salvează automat înainte de ștergere.`
-    );
-    if (!confirmed) return;
 
     setUndoing(true);
     setErrorMsg('');
@@ -526,17 +523,22 @@ export function App() {
     }
   };
 
-  const handleRestoreBackup = async (backupId) => {
-    const snap = await getBackupById(backupId);
-    if (!snap || !snap.buffer) return;
+  const handleUndoLastNir = () => {
+    if (!excelState.workbook || !excelState.maxNirNum) return;
+    setConfirmDialog({
+      variant: 'danger',
+      title: `Anulezi NIR ${excelState.maxNirNum}?`,
+      message: `Se va șterge foaia „${excelState.lastNirSheetName}” și toate rândurile aferente din Gestiune.`,
+      detail: 'Înainte de ștergere se salvează automat o copie de backup locală în IndexedDB, pe care o poți restaura oricând.',
+      confirmText: `Anulează NIR ${excelState.maxNirNum}`,
+      cancelText: 'Păstrează NIR',
+      onConfirm: executeUndoLastNir
+    });
+  };
 
-    const confirmed = window.confirm(
-      `Restaurezi backup-ul „${snap.reason}” (${snap.fileName})?\n` +
-      `Registrul curent va fi înlocuit cu această versiune.`
-    );
-    if (!confirmed) return;
-
-    setRestoringId(backupId);
+  const executeRestoreBackup = async (snap) => {
+    setConfirmDialog(null);
+    setRestoringId(snap.id);
     setErrorMsg('');
     try {
       const analysis = await analyzeExcelWorkbook(snap.buffer);
@@ -565,6 +567,21 @@ export function App() {
     } finally {
       setRestoringId(null);
     }
+  };
+
+  const handleRestoreBackup = async (backupId) => {
+    const snap = await getBackupById(backupId);
+    if (!snap || !snap.buffer) return;
+
+    setConfirmDialog({
+      variant: 'warning',
+      title: 'Restaurezi acest backup?',
+      message: `Registrul curent va fi înlocuit cu copia „${snap.reason}” din ${snap.fileName}.`,
+      detail: 'Modificările nesalvate din sesiunea curentă vor fi înlocuite de versiunea restaurată.',
+      confirmText: 'Restaurează acum',
+      cancelText: 'Renunță',
+      onConfirm: () => executeRestoreBackup(snap)
+    });
   };
 
   const handleDownloadBackup = async (backupId) => {
@@ -831,6 +848,19 @@ export function App() {
         isOpen={showUpdateModal}
         onClose={() => setShowUpdateModal(false)}
         onConfirmUpdate={applyAppUpdate}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(confirmDialog)}
+        variant={confirmDialog?.variant}
+        title={confirmDialog?.title}
+        message={confirmDialog?.message}
+        detail={confirmDialog?.detail}
+        confirmText={confirmDialog?.confirmText}
+        cancelText={confirmDialog?.cancelText}
+        onConfirm={confirmDialog?.onConfirm}
+        onCancel={() => setConfirmDialog(null)}
+        loading={undoing || Boolean(restoringId)}
       />
     </div>
   );
