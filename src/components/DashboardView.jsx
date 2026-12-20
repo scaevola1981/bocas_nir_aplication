@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Wallet, FileCheck2, Package, ShieldCheck, AlertTriangle,
   FolderOpen, FolderOutput, RefreshCw, ArrowRight, Eye, Lightbulb,
-  FileArchive, CheckCircle2, HardDriveDownload, Sparkles, ChevronRight
+  CheckCircle2, HardDriveDownload, Sparkles, ChevronRight
 } from 'lucide-react';
 import { DropZone } from './DropZone';
 import { calculateNirGestiuneCode } from '../services/excelEngine';
@@ -113,18 +113,27 @@ export function DashboardView({
     };
   }, [auditResult]);
 
-  // Disconnected onboarding hero
+  // Disconnected onboarding hero — full-canvas icon backdrop matching the 3D "B" icon palette
   if (!excelState.connected) {
     return (
       <div className={styles.onboardingWrap}>
         <section className={styles.onboardingHero}>
+          <img
+            src={`${import.meta.env.BASE_URL}app-icon.png`}
+            alt=""
+            aria-hidden="true"
+            className={styles.heroBgImage}
+          />
+          <div className={styles.heroBgScrim} />
           <div className={styles.heroGlow} />
+
           <div className={styles.onboardingContent}>
             <span className={styles.heroEyebrow}>
               <Sparkles size={13} /> Procesare 100% locală • Zero date trimise în cloud
             </span>
             <h1 className={styles.onboardingTitle}>
-              Panou de Control e-Factură &amp; NIR
+              Panou de Control{' '}
+              <span className={styles.heroTitleAccent}>e-Factură &amp; NIR</span>
             </h1>
             <p className={styles.onboardingSub}>
               Conectează registrul tău Excel <code>.xlsx</code> pentru a vedea evoluția intrărilor, top furnizori, auditul de integritate și pentru a importa facturi direct din <strong>.zip SPV</strong>, <strong>.xml</strong> sau <strong>.pdf</strong>.
@@ -135,42 +144,14 @@ export function DashboardView({
               onClick={onConnectExcel}
               disabled={loadingExcel}
             >
-              {loadingExcel ? <RefreshCw size={18} className={styles.spin} /> : <FolderOpen size={18} />}
+              {loadingExcel ? <RefreshCw size={19} className={styles.spin} /> : <FolderOpen size={19} />}
               <span>{loadingExcel ? 'Se analizează registrul...' : 'Alege Fișierul Excel (.xlsx)'}</span>
             </button>
-          </div>
-          <div className={styles.onboardingVisual}>
-            <img
-              src={`${import.meta.env.BASE_URL}app-icon.png`}
-              alt="Bocas Gestiune"
-              className={styles.onboardingLogo}
-            />
+            <p className={styles.heroFootnote}>
+              S.C. BOCAS PROJECT SRL • Import .zip SPV · .xml · .pdf · Audit NIR ↔ Gestiune · Print A4
+            </p>
           </div>
         </section>
-
-        <div className={styles.featureGrid}>
-          <div className={styles.featureCard}>
-            <div className={`${styles.featureIcon} ${styles.iconIndigo}`}>
-              <FileArchive size={22} />
-            </div>
-            <h3>Import Rapid SPV .zip</h3>
-            <p>Tragi arhiva descărcată direct din ANAF SPV — XML-ul oficial se citește instant, fără dezarhivare.</p>
-          </div>
-          <div className={styles.featureCard}>
-            <div className={`${styles.featureIcon} ${styles.iconEmerald}`}>
-              <ShieldCheck size={22} />
-            </div>
-            <h3>Audit NIR ↔ Gestiune</h3>
-            <p>Verifică automat egalitatea sumelor, codurile duplicate și previne erorile la NIR-uri cu peste 22 poziții.</p>
-          </div>
-          <div className={styles.featureCard}>
-            <div className={`${styles.featureIcon} ${styles.iconOrange}`}>
-              <Wallet size={22} />
-            </div>
-            <h3>Backup Automat &amp; Print A4</h3>
-            <p>Salvează automat ultimele 15 copii locale și generează NIR-uri oficiale gata de tipărire A4.</p>
-          </div>
-        </div>
       </div>
     );
   }
