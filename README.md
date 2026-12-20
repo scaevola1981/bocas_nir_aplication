@@ -100,7 +100,7 @@ Conform directivei obligatorii din [`AGENTS.md`](./AGENTS.md), aplicația respec
 - **Prelucrare Excel & Arhive:** `exceljs`, `jszip` (hoisted via `exceljs`)
 - **Parsare Documente:** `pdfjs-dist` (local worker), `fast-xml-parser`
 - **Stocare Locală:** File System Access API, IndexedDB (`backupStore`), `localStorage` (`bocas_theme`, `bocas_save_mode`, reguli consumabile)
-- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v19`), `manifest.json`
+- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v20`), `manifest.json`
 - **Testare Automată:** Node test runner (`tests/core.test.mjs`)
 - **CI/CD:** GitHub Actions (`.github/workflows/deploy-pages.yml`) → GitHub Pages (exclusiv din `main`)
 - **Iconografie:** Lucide React
@@ -120,7 +120,7 @@ Proiect_Adrian_Besleaga/
 │   └── main.cjs                        # Proces principal Electron (server 127.0.0.1 securizat)
 ├── tests/
 │   └── core.test.mjs                   # 10 teste automate (date strict mock/fictive)
-├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v19), worker PDF
+├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v20), worker PDF
 └── src/
     ├── App.jsx                         # Componenta rădăcină, orchestrare tab-uri, modale și stare
     ├── App.module.css
@@ -262,6 +262,7 @@ Fiecare nouă iterație, adăugare de funcționalitate sau corecție este docume
 | **v3.5.0** | 20 Dec 2026 | `App.jsx`, `App.module.css`, `sw.js`, `README.md`, `SPECIFICATII_PROIECT.md` | **Curățare completă telemetrie/monitor:** Eliminare totală `DevOpsMonitor`, `standalone-monitor/`, `localHealthStore.js` și `remoteTelemetry.js` (incompatibile cu politica Zero-Leak și înlocuite practic de Audit `NIR ↔ Gestiune` + Backup IndexedDB) (`bocas-pwa-v17`). |
 | **v3.6.0** | 20 Dec 2026 | `SuppliersModal.jsx`, `DashboardView.jsx`, `App.jsx`, `UpdateModal.jsx`, `sw.js` | **Top Furnizori interactiv & Fișa Furnizorului:** Click pe card deschide lista tuturor furnizorilor (căutare + sortare), iar click pe orice firmă deschide fișa completă cu KPI, toate NIR-urile (cu Print A4) și toate produsele achiziționate (grupate sau pe linii) (`bocas-pwa-v18`). |
 | **v3.7.0** | 20 Dec 2026 | `excelEngine.js`, `MaintenanceView.jsx`, `App.jsx`, `tests/core.test.mjs`, `sw.js` | **Audit inteligent & Reconstruire NIR din Gestiune:** Eliminat butonul redundant „Salvează o copie acum...” din Backup & Reparații; mesaje inline clare după „Aliniază & Repară Formatul”; detecție corectă a NIR-urilor vechi cu depășire > 22 poziții și acțiune sigură **„Reconstruiește din Gestiune”** cu backup automat IndexedDB și actualizare lanț Cumulat (`bocas-pwa-v19`, 10 teste automate). |
+| **v3.7.1** | 20 Dec 2026 | `index.css`, `TopNav.module.css`, `SuppliersModal.module.css`, `sw.js` | Actualizare culoare tab activ la gradient **Albastru Ocean** (`#2563eb → #0284c7` Light / `#3b82f6 → #0ea5e9` Dark) (`bocas-pwa-v20`). |
 
 ---
 

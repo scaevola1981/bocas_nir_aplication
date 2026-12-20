@@ -71,13 +71,13 @@
 
 .pillBtn:hover:not(.pillBtnActive) {
   color: var(--text-main);
-  background: rgba(79, 70, 229, 0.06);
+  background: rgba(37, 99, 235, 0.08);
 }
 
 .pillBtnActive {
   background: var(--nav-pill-active-bg);
   color: var(--nav-pill-active-text);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 
 .pillBadge {

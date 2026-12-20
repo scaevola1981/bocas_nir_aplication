@@ -43,7 +43,7 @@
   --accent-cyan-soft: #ecfeff;
   --accent-rose: #e11d48;
   --accent-rose-soft: #fff1f2;
-  --nav-pill-active-bg: #18181b;
+  --nav-pill-active-bg: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
   --nav-pill-active-text: #ffffff;
 
   /* Soft Bento Elevation */
@@ -131,7 +131,7 @@
   --accent-cyan-soft: rgba(6, 182, 212, 0.16);
   --accent-rose: #fb7185;
   --accent-rose-soft: rgba(225, 29, 72, 0.18);
-  --nav-pill-active-bg: #4f46e5;
+  --nav-pill-active-bg: linear-gradient(135deg, #3b82f6 0%, #0ea5e9 100%);
   --nav-pill-active-text: #ffffff;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
