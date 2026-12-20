@@ -37,6 +37,12 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
+                <strong>Căutare rapidă (<code>Ctrl + K</code> Windows / <code>⌘K</code> Mac) &amp; TopNav pe 1 rând:</strong> Găsești instant orice furnizor, produs sau NIR de oriunde, plus meniu rapid pe fișierul activ și paletă unificată <strong>Albastru Ocean</strong>.
+              </span>
+            </li>
+            <li>
+              <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
+              <span>
                 <strong>Analiză Evoluție Intrări pe NIR:</strong> Click pe graficul din Dashboard pentru <em>Toate / Ultimele 12 / Top 10</em>, comutare <strong>Bare per NIR</strong> ↔ <strong>Cumulat lună</strong>, linie de medie, KPI medie/mediană și tabel sincronizat.
               </span>
             </li>

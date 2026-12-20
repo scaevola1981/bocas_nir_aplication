@@ -9,6 +9,7 @@ import { NirReviewModal } from './components/NirReviewModal';
 import { NirViewModal } from './components/NirViewModal';
 import { SuppliersModal } from './components/SuppliersModal';
 import { NirAnalyticsModal } from './components/NirAnalyticsModal';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { GestiuneView } from './components/GestiuneView';
 import { NirArchiveView } from './components/NirArchiveView';
 import { MaintenanceView } from './components/MaintenanceView';
@@ -99,6 +100,10 @@ export function App() {
   const [inspectedNir, setInspectedNir] = useState(null);
   const [suppliersModalState, setSuppliersModalState] = useState({ open: false, supplierKey: null });
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
+  const [showQuickSearch, setShowQuickSearch] = useState(false);
+  const [gestiuneSearchSeed, setGestiuneSearchSeed] = useState({ query: '', seq: 0 });
+  const isMacPlatform = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+  const quickSearchShortcut = isMacPlatform ? '⌘K' : 'Ctrl K';
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState(null);
@@ -140,6 +145,18 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('bocas_theme', theme);
   }, [theme]);
+
+  // Căutare rapidă universală: Ctrl + K (Windows/Linux) sau Cmd + K (macOS)
+  useEffect(() => {
+    const handleGlobalKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowQuickSearch((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, []);
 
   const syncWorkbookState = useCallback((workbook, analysis, extras = {}) => {
     const audit = auditWorkbookIntegrity(workbook);
@@ -737,6 +754,11 @@ export function App() {
         auditResult={auditResult}
         backupsCount={backups.length}
         onConnectExcel={handleConnectExcel}
+        onSaveExcelAs={handleSaveExcelAs}
+        saveMode={saveMode}
+        onChangeSaveMode={handleChangeSaveMode}
+        onOpenQuickSearch={() => setShowQuickSearch(true)}
+        shortcutLabel={quickSearchShortcut}
         onOpenHelp={() => setShowHelpModal(true)}
         theme={theme}
         onToggleTheme={() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))}
@@ -759,6 +781,7 @@ export function App() {
           </div>
         )}
 
+        <div key={activeTab} className={styles.tabFade}>
         {activeTab === 'dashboard' && (
           <DashboardView
             excelState={excelState}
@@ -886,6 +909,7 @@ export function App() {
               onDownloadExcel={handleDownloadExcel}
               onSaveExcelAs={handleSaveExcelAs}
               onConnectExcel={handleConnectExcel}
+              initialQuery={gestiuneSearchSeed}
             />
           </div>
         )}
@@ -935,6 +959,7 @@ export function App() {
             />
           </div>
         )}
+        </div>
       </main>
 
       {currentReviewInvoice && (
@@ -969,6 +994,21 @@ export function App() {
         auditResult={auditResult}
         onClose={() => setShowAnalyticsModal(false)}
         onViewSheet={handleViewSheet}
+      />
+
+      <QuickSearchModal
+        isOpen={showQuickSearch}
+        excelState={excelState}
+        auditResult={auditResult}
+        shortcutLabel={quickSearchShortcut}
+        onClose={() => setShowQuickSearch(false)}
+        onNavigate={(tab) => setActiveTab(tab)}
+        onViewSheet={handleViewSheet}
+        onOpenSupplier={(supplierKey) => setSuppliersModalState({ open: true, supplierKey })}
+        onSearchGestiune={(q) => {
+          setGestiuneSearchSeed((prev) => ({ query: q, seq: prev.seq + 1 }));
+          setActiveTab('gestiune');
+        }}
       />
 
       {inspectedNir && (

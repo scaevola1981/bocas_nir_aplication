@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, FolderOutput, Table2, FolderOpen } from 'lucide-react';
 import { getGestiuneSheet } from '../services/excelEngine';
 import styles from './GestiuneView.module.css';
@@ -18,8 +18,20 @@ function toNum(val) {
   return Number.isFinite(n) ? n : null;
 }
 
-export function GestiuneView({ excelState, onDownloadExcel, onSaveExcelAs, onConnectExcel }) {
+export function GestiuneView({
+  excelState,
+  onDownloadExcel,
+  onSaveExcelAs,
+  onConnectExcel,
+  initialQuery = null
+}) {
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (initialQuery && typeof initialQuery === 'object' && initialQuery.query) {
+      setQuery(initialQuery.query);
+    }
+  }, [initialQuery]);
 
   const { rows, totalRow } = useMemo(() => {
     if (!excelState.connected || !excelState.workbook) {

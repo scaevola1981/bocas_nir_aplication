@@ -374,12 +374,12 @@ export function DashboardView({
               <svg viewBox="0 0 600 220" className={styles.barSvg} role="img" aria-label="Evoluție valori pe NIR">
                 <defs>
                   <linearGradient id="bocasBarGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4f46e5" />
-                    <stop offset="100%" stopColor="#818cf8" stopOpacity="0.6" />
+                    <stop offset="0%" stopColor="#2563eb" />
+                    <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.65" />
                   </linearGradient>
                   <linearGradient id="bocasBarGradHover" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4338ca" />
-                    <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.85" />
+                    <stop offset="0%" stopColor="#1d4ed8" />
+                    <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.92" />
                   </linearGradient>
                   <pattern id="bocasStripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,0.28)" strokeWidth="2.5" />

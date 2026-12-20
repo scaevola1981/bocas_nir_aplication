@@ -14,31 +14,32 @@
 .inner {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 0.7rem 1.5rem;
+  padding: 0.58rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 0.65rem;
+  flex-wrap: nowrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.2rem 0.4rem 0.2rem 0;
+  gap: 0.55rem;
+  padding: 0.15rem 0.25rem 0.15rem 0;
+  flex-shrink: 0;
 }
 
 .brandIcon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   object-fit: cover;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.22);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
 }
 
 .brandName {
-  font-size: 1rem;
+  font-size: 0.94rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text-main);
@@ -49,24 +50,26 @@
 .pillNav {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.28rem;
+  gap: 0.12rem;
+  padding: 0.24rem;
   border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .pillBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.95rem;
+  gap: 0.32rem;
+  padding: 0.4rem 0.76rem;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.81rem;
   font-weight: 600;
   color: var(--text-sub);
   white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pillBtn:hover:not(.pillBtnActive) {
@@ -113,25 +116,65 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.searchTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.56rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.searchTriggerBtn:hover {
+  border-color: var(--accent-indigo);
+  color: var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+}
+
+.searchKbd {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.08rem 0.34rem;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+.fileMenuWrap {
+  position: relative;
 }
 
 .fileChip {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.78rem;
+  gap: 0.4rem;
+  padding: 0.38rem 0.62rem 0.38rem 0.68rem;
   border-radius: 999px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-main);
-  max-width: 210px;
+  max-width: 165px;
+  transition: all 0.15s ease;
 }
 
-.fileChip:hover {
+.fileChip:hover,
+.fileChipOpen {
   border-color: var(--accent-indigo);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
 }
 
 .fileChipName {
@@ -140,8 +183,137 @@
   white-space: nowrap;
 }
 
+.fileChevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.fileChevronOpen {
+  transform: rotate(180deg);
+}
+
+.filePopover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 285px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 0.85rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  animation: popFade 0.14s ease-out;
+}
+
+@keyframes popFade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popoverHead {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.popoverFileName {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.popoverMeta {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.popoverToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: left;
+  padding: 0.55rem 0.68rem;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--accent-indigo);
+  transition: all 0.15s ease;
+}
+
+.popoverToggle:hover {
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo-soft);
+}
+
+.popoverToggleText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.popoverToggleText span {
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.popoverToggleText small {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.popoverActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.popoverBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  padding: 0.46rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-sub);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.popoverBtn:hover {
+  border-color: var(--accent-indigo);
+  color: var(--accent-indigo);
+}
+
+.popoverBtnPrimary {
+  background: var(--nav-pill-active-bg);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.popoverBtnPrimary:hover {
+  color: #ffffff;
+  filter: brightness(1.06);
+}
+
 .dotGreen,
-.dotAmber {
+.dotAmber,
+.dotBlue {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -158,17 +330,23 @@
   box-shadow: 0 0 0 3px var(--accent-orange-soft);
 }
 
+.dotBlue {
+  background: var(--accent-indigo);
+  box-shadow: 0 0 0 3px var(--accent-indigo-soft);
+}
+
 .connectBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.9rem;
+  gap: 0.38rem;
+  padding: 0.42rem 0.85rem;
   border-radius: 999px;
-  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  background: var(--nav-pill-active-bg);
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 
 .connectBtn:hover:not(:disabled) {
@@ -179,17 +357,18 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.42rem 0.75rem;
+  padding: 0.38rem 0.7rem;
   border-radius: 999px;
   background: linear-gradient(135deg, #ec4899 0%, #f97316 100%);
   color: #ffffff;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .circleBtn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -197,6 +376,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+@media (max-width: 1180px) {
+  .brandName {
+    display: none;
+  }
+  .fileChip {
+    max-width: 135px;
+  }
+  .pillBtn {
+    padding: 0.38rem 0.64rem;
+    font-size: 0.79rem;
+  }
+}
+
+@media (max-width: 980px) {
+  .inner {
+    flex-wrap: wrap;
+    padding: 0.6rem 1rem;
+  }
+  .pillNav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .brandName {
+    display: inline;
+  }
 }
 
 .circleBtn:hover {

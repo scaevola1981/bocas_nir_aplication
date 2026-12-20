@@ -1,5 +1,5 @@
 // Service Worker for Bocas Project PWA Desktop App
-const CACHE_NAME = 'bocas-pwa-v21';
+const CACHE_NAME = 'bocas-pwa-v22';
 
 self.addEventListener('install', (event) => {
   // Nu apelăm skipWaiting() aici — așteptăm confirmarea utilizatorului (SKIP_WAITING) din UpdateModal

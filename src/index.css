@@ -30,9 +30,9 @@
   --bg-concave: #f1f3f9;
   --bg-panel: #f8f9fc;
 
-  /* Vibrant Accent Palette (Zentra / Elegostra inspired) */
-  --accent-indigo: #4f46e5;
-  --accent-indigo-soft: #eef2ff;
+  /* Vibrant Accent Palette (Unified Ocean Blue + Cyan) */
+  --accent-indigo: #2563eb;
+  --accent-indigo-soft: #eff6ff;
   --accent-emerald: #10b981;
   --accent-emerald-soft: #ecfdf5;
   --accent-orange: #f97316;
@@ -62,7 +62,7 @@
   /* Crisp 1px Borders */
   --border: #e6e8f0;
   --border-strong: #d4d8e4;
-  --border-focus: #4f46e5;
+  --border-focus: #2563eb;
   --neu-border: 1px solid #e6e8f0;
   --neu-border-subtle: 1px solid #e6e8f0;
 
@@ -74,11 +74,11 @@
 
   /* Buttons */
   --btn-border-blue: #d4d8e4;
-  --btn-border-hover: #4f46e5;
+  --btn-border-hover: #2563eb;
   --btn-text-blue: #1e293b;
-  --btn-bg-hover: #4f46e5;
+  --btn-bg-hover: #2563eb;
   --btn-shadow-soft: var(--shadow-xs);
-  --btn-shadow-hover: 0 2px 8px rgba(79, 70, 229, 0.25);
+  --btn-shadow-hover: 0 2px 8px rgba(37, 99, 235, 0.25);
 
   /* Border Radii */
   --radius-sm: 8px;
@@ -118,9 +118,9 @@
   --bg-concave: #0f172a;
   --bg-panel: #0f172a;
 
-  /* Vibrant Accents — Dark Mode */
-  --accent-indigo: #818cf8;
-  --accent-indigo-soft: rgba(99, 102, 241, 0.16);
+  /* Vibrant Accents — Dark Mode (Unified Ocean Blue + Cyan) */
+  --accent-indigo: #38bdf8;
+  --accent-indigo-soft: rgba(56, 189, 248, 0.14);
   --accent-emerald: #34d399;
   --accent-emerald-soft: rgba(16, 185, 129, 0.16);
   --accent-orange: #fb923c;

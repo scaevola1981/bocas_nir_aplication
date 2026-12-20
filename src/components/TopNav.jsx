@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  FolderOpen, RefreshCw, Sun, Moon, HelpCircle, DownloadCloud,
-  Sparkles, X, Laptop
+  FolderOpen, FolderOutput, RefreshCw, Sun, Moon, HelpCircle, DownloadCloud,
+  Sparkles, X, Laptop, Search, ChevronDown, HardDrive
 } from 'lucide-react';
 import styles from './TopNav.module.css';
 
@@ -13,6 +13,11 @@ export function TopNav({
   auditResult,
   backupsCount,
   onConnectExcel,
+  onSaveExcelAs,
+  saveMode = 'direct',
+  onChangeSaveMode,
+  onOpenQuickSearch,
+  shortcutLabel = 'Ctrl K',
   onOpenHelp,
   theme,
   onToggleTheme,
@@ -22,6 +27,26 @@ export function TopNav({
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [showFileMenu, setShowFileMenu] = useState(false);
+  const fileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!showFileMenu) return undefined;
+    const onOutside = (e) => {
+      if (fileMenuRef.current && !fileMenuRef.current.contains(e.target)) {
+        setShowFileMenu(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setShowFileMenu(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [showFileMenu]);
 
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
@@ -133,19 +158,87 @@ export function TopNav({
           })}
         </nav>
 
-        {/* Right: File Status + Utilities */}
+        {/* Right: Quick Search + File Status Popover + Utilities */}
         <div className={styles.actions}>
-          {excelState.connected ? (
+          {onOpenQuickSearch && (
             <button
               type="button"
-              className={styles.fileChip}
-              onClick={onConnectExcel}
-              disabled={loadingExcel}
-              title={`${excelState.fileName} — Click pentru a schimba sau reîncărca fișierul`}
+              className={styles.searchTriggerBtn}
+              onClick={onOpenQuickSearch}
+              title={`Căutare rapidă (${shortcutLabel})`}
+              aria-label={`Căutare rapidă (${shortcutLabel})`}
             >
-              <span className={canSaveDirect ? styles.dotGreen : styles.dotAmber} />
-              <span className={styles.fileChipName}>{excelState.fileName}</span>
+              <Search size={14} />
+              <kbd className={styles.searchKbd}>{shortcutLabel}</kbd>
             </button>
+          )}
+
+          {excelState.connected ? (
+            <div className={styles.fileMenuWrap} ref={fileMenuRef}>
+              <button
+                type="button"
+                className={`${styles.fileChip} ${showFileMenu ? styles.fileChipOpen : ''}`}
+                onClick={() => setShowFileMenu((prev) => !prev)}
+                disabled={loadingExcel}
+                title={`${excelState.fileName} — Click pentru detalii și acțiuni rapide`}
+              >
+                <span className={saveMode === 'save_as' ? styles.dotBlue : canSaveDirect ? styles.dotGreen : styles.dotAmber} />
+                <span className={styles.fileChipName}>{excelState.fileName}</span>
+                <ChevronDown size={13} className={`${styles.fileChevron} ${showFileMenu ? styles.fileChevronOpen : ''}`} />
+              </button>
+
+              {showFileMenu && (
+                <div className={styles.filePopover}>
+                  <div className={styles.popoverHead}>
+                    <div className={styles.popoverFileName}>{excelState.fileName}</div>
+                    <div className={styles.popoverMeta}>
+                      {excelState.monthStr} {excelState.yearStr} • {auditResult?.totalNirs ?? excelState.nirSheetsCount} NIR-uri • {auditResult?.totalGestiuneProducts ?? 0} poz.
+                    </div>
+                  </div>
+
+                  {onChangeSaveMode && (
+                    <button
+                      type="button"
+                      className={styles.popoverToggle}
+                      onClick={() => onChangeSaveMode(saveMode === 'save_as' ? 'direct' : 'save_as')}
+                    >
+                      {saveMode === 'save_as' ? <FolderOutput size={14} /> : <HardDrive size={14} />}
+                      <div className={styles.popoverToggleText}>
+                        <span>{saveMode === 'save_as' ? 'Salvează ca... (activ)' : 'Salvare directă (activă)'}</span>
+                        <small>Click pentru a comuta modul</small>
+                      </div>
+                    </button>
+                  )}
+
+                  <div className={styles.popoverActions}>
+                    <button
+                      type="button"
+                      className={styles.popoverBtn}
+                      onClick={() => {
+                        setShowFileMenu(false);
+                        onConnectExcel?.();
+                      }}
+                    >
+                      <FolderOpen size={14} />
+                      <span>Schimbă fișierul</span>
+                    </button>
+                    {onSaveExcelAs && (
+                      <button
+                        type="button"
+                        className={`${styles.popoverBtn} ${styles.popoverBtnPrimary}`}
+                        onClick={() => {
+                          setShowFileMenu(false);
+                          onSaveExcelAs();
+                        }}
+                      >
+                        <FolderOutput size={14} />
+                        <span>Salvează ca...</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           ) : (
             <button
               type="button"

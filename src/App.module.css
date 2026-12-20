@@ -13,6 +13,21 @@
   padding: 1.35rem 1.5rem 2.5rem;
 }
 
+.tabFade {
+  animation: tabEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .sectionHeader {
   margin-bottom: 0.15rem;
 }
