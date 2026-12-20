@@ -8,6 +8,7 @@ import { DropZone } from './components/DropZone';
 import { NirReviewModal } from './components/NirReviewModal';
 import { NirViewModal } from './components/NirViewModal';
 import { SuppliersModal } from './components/SuppliersModal';
+import { NirAnalyticsModal } from './components/NirAnalyticsModal';
 import { GestiuneView } from './components/GestiuneView';
 import { NirArchiveView } from './components/NirArchiveView';
 import { MaintenanceView } from './components/MaintenanceView';
@@ -97,6 +98,7 @@ export function App() {
   const [errorMsg, setErrorMsg] = useState('');
   const [inspectedNir, setInspectedNir] = useState(null);
   const [suppliersModalState, setSuppliersModalState] = useState({ open: false, supplierKey: null });
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState(null);
@@ -198,6 +200,7 @@ export function App() {
         isNativeHandle: Boolean(fileData.isNativeHandle)
       });
       setSuppliersModalState({ open: false, supplierKey: null });
+      setShowAnalyticsModal(false);
       setRepairFeedback(null);
       setSuccessResult(null);
     } catch (err) {
@@ -771,6 +774,7 @@ export function App() {
             onFilesSelected={handleFilesSelected}
             onViewSheet={handleViewSheet}
             onOpenSuppliers={(supplierKey = null) => setSuppliersModalState({ open: true, supplierKey })}
+            onOpenAnalytics={() => setShowAnalyticsModal(true)}
             onNavigate={setActiveTab}
           />
         )}
@@ -956,6 +960,14 @@ export function App() {
         excelState={excelState}
         auditResult={auditResult}
         onClose={() => setSuppliersModalState({ open: false, supplierKey: null })}
+        onViewSheet={handleViewSheet}
+      />
+
+      <NirAnalyticsModal
+        isOpen={showAnalyticsModal}
+        excelState={excelState}
+        auditResult={auditResult}
+        onClose={() => setShowAnalyticsModal(false)}
         onViewSheet={handleViewSheet}
       />
 

@@ -47,8 +47,8 @@ flowchart TD
 #### Componentele Arhitecturale:
 1. **Frontend & UI (React 18 + Vite 6 + CSS Modules):**
    - Design modern **Bento Financial Dashboard** cu teme Light/Dark: [`TopNav.jsx`](./src/components/TopNav.jsx), [`DashboardView.jsx`](./src/components/DashboardView.jsx), [`GestiuneView.jsx`](./src/components/GestiuneView.jsx), [`NirArchiveView.jsx`](./src/components/NirArchiveView.jsx), [`MaintenanceView.jsx`](./src/components/MaintenanceView.jsx).
-   - Dialoguri și notificări personalizate: [`SuppliersModal.jsx`](./src/components/SuppliersModal.jsx), [`ConfirmModal.jsx`](./src/components/ConfirmModal.jsx), [`UpdateModal.jsx`](./src/components/UpdateModal.jsx), [`SuccessBanner.jsx`](./src/components/SuccessBanner.jsx), [`InstructionsModal.module.css`](./src/components/InstructionsModal.module.css).
-   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v20`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
+   - Dialoguri și notificări personalizate: [`SuppliersModal.jsx`](./src/components/SuppliersModal.jsx), [`NirAnalyticsModal.jsx`](./src/components/NirAnalyticsModal.jsx), [`ConfirmModal.jsx`](./src/components/ConfirmModal.jsx), [`UpdateModal.jsx`](./src/components/UpdateModal.jsx), [`SuccessBanner.jsx`](./src/components/SuccessBanner.jsx), [`InstructionsModal.module.css`](./src/components/InstructionsModal.module.css).
+   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v21`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
 2. **Motorul de Parsare a Facturilor (`zipParser.js`, `xmlParser.js`, `pdfParser.js`):**
    - **Arhive `.zip` SPV ANAF (`zipParser.js`):** Extragere automată a XML-ului fiscal UBL folosind `jszip`, ignorând XML-ul de semnătură electronică.
    - **XML e-Factură (`xmlParser.js`):** Extragere din `cac:InvoiceLine`, cantități, prețuri, U/M și curățare sigură a denumirii furnizorului (`cleanSupplierName` cu word boundaries).
@@ -150,7 +150,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 * **Flux de Dezvoltare & Actualizare (Zero Downtime):**
   1. Modificările noi se dezvoltă și se testează întâi pe branch-ul **`dev`**.
   2. La confirmare, se face merge și push pe **`main`**, ceea ce declanșează publicarea automată pe GitHub Pages (cca. 40–60 secunde).
-  3. Service Worker-ul (`bocas-pwa-v20`) detectează noua versiune fără a forța reload intempestiv; utilizatorul primește [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) cu lista noutăților și actualizează cu un singur click (`SKIP_WAITING` + `controllerchange`).
+  3. Service Worker-ul (`bocas-pwa-v21`) detectează noua versiune fără a forța reload intempestiv; utilizatorul primește [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) cu lista noutăților și actualizează cu un singur click (`SKIP_WAITING` + `controllerchange`).
 * **Pachete Desktop Electron:**
   * Windows (NSIS & Portable x64): `npm run dist:win`
   * macOS (DMG & ZIP, icon `public/app.icns`): `npm run dist:mac`

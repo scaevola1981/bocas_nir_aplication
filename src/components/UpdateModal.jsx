@@ -37,6 +37,12 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
+                <strong>Analiză Evoluție Intrări pe NIR:</strong> Click pe graficul din Dashboard pentru <em>Toate / Ultimele 12 / Top 10</em>, comutare <strong>Bare per NIR</strong> ↔ <strong>Cumulat lună</strong>, linie de medie, KPI medie/mediană și tabel sincronizat.
+              </span>
+            </li>
+            <li>
+              <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
+              <span>
                 <strong>Top Furnizori interactiv &amp; Fișa Furnizorului:</strong> Click pe cardul <em>Top Furnizori</em> pentru lista completă a firmelor (cu căutare și sortare), iar click pe orice firmă deschide toate <strong>NIR-urile</strong> și <strong>produsele achiziționate</strong> (grupate sau pe linii).
               </span>
             </li>

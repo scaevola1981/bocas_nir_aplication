@@ -100,7 +100,7 @@ Conform directivei obligatorii din [`AGENTS.md`](./AGENTS.md), aplicația respec
 - **Prelucrare Excel & Arhive:** `exceljs`, `jszip` (hoisted via `exceljs`)
 - **Parsare Documente:** `pdfjs-dist` (local worker), `fast-xml-parser`
 - **Stocare Locală:** File System Access API, IndexedDB (`backupStore`), `localStorage` (`bocas_theme`, `bocas_save_mode`, reguli consumabile)
-- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v20`), `manifest.json`
+- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v21`), `manifest.json`
 - **Testare Automată:** Node test runner (`tests/core.test.mjs`)
 - **CI/CD:** GitHub Actions (`.github/workflows/deploy-pages.yml`) → GitHub Pages (exclusiv din `main`)
 - **Iconografie:** Lucide React
@@ -120,7 +120,7 @@ Proiect_Adrian_Besleaga/
 │   └── main.cjs                        # Proces principal Electron (server 127.0.0.1 securizat)
 ├── tests/
 │   └── core.test.mjs                   # 10 teste automate (date strict mock/fictive)
-├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v20), worker PDF
+├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v21), worker PDF
 └── src/
     ├── App.jsx                         # Componenta rădăcină, orchestrare tab-uri, modale și stare
     ├── App.module.css
@@ -136,6 +136,7 @@ Proiect_Adrian_Besleaga/
     │   ├── NirReviewModal.jsx / .module.css    # Revizuire editabilă, reconciliere, adăugare manuală & Memorează
     │   ├── NirViewModal.jsx / .module.css      # Vizualizare foaie NIR + tipărire A4 oficială
     │   ├── SuppliersModal.jsx / .module.css    # Director complet furnizori + Fișa Furnizorului (NIR-uri & produse)
+    │   ├── NirAnalyticsModal.jsx / .module.css # Analiză interactivă evoluție NIR (bare, cumulat, medie/mediană, Top 10)
     │   ├── ConfirmModal.jsx / .module.css      # Modal Bento personalizat (danger / warning / primary)
     │   ├── UpdateModal.jsx / .module.css       # Notificare actualizare versiune nouă cu changelog
     │   ├── SuccessBanner.jsx / .module.css     # Banner Bento cu status salvare + buton Salvează o copie...
@@ -263,6 +264,7 @@ Fiecare nouă iterație, adăugare de funcționalitate sau corecție este docume
 | **v3.6.0** | 20 Dec 2026 | `SuppliersModal.jsx`, `DashboardView.jsx`, `App.jsx`, `UpdateModal.jsx`, `sw.js` | **Top Furnizori interactiv & Fișa Furnizorului:** Click pe card deschide lista tuturor furnizorilor (căutare + sortare), iar click pe orice firmă deschide fișa completă cu KPI, toate NIR-urile (cu Print A4) și toate produsele achiziționate (grupate sau pe linii) (`bocas-pwa-v18`). |
 | **v3.7.0** | 20 Dec 2026 | `excelEngine.js`, `MaintenanceView.jsx`, `App.jsx`, `tests/core.test.mjs`, `sw.js` | **Audit inteligent & Reconstruire NIR din Gestiune:** Eliminat butonul redundant „Salvează o copie acum...” din Backup & Reparații; mesaje inline clare după „Aliniază & Repară Formatul”; detecție corectă a NIR-urilor vechi cu depășire > 22 poziții și acțiune sigură **„Reconstruiește din Gestiune”** cu backup automat IndexedDB și actualizare lanț Cumulat (`bocas-pwa-v19`, 10 teste automate). |
 | **v3.7.1** | 20 Dec 2026 | `index.css`, `TopNav.module.css`, `SuppliersModal.module.css`, `sw.js` | Actualizare culoare tab activ la gradient **Albastru Ocean** (`#2563eb → #0284c7` Light / `#3b82f6 → #0ea5e9` Dark) (`bocas-pwa-v20`). |
+| **v3.8.0** | 20 Dec 2026 | `NirAnalyticsModal.jsx`, `DashboardView.jsx`, `App.jsx`, `UpdateModal.jsx`, `sw.js` | **Analiză interactivă Evoluție Intrări pe NIR:** Click pe card deschide graficul extins (Toate / Ultimele 12 / Top 10), comutare Bare per NIR ↔ Cumulat lună, linie de medie, KPI medie/mediană/min/max clickabile și tabel sincronizat cu graficul (`bocas-pwa-v21`). |
 
 ---
 

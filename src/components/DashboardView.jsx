@@ -56,6 +56,7 @@ export function DashboardView({
   onFilesSelected,
   onViewSheet,
   onOpenSuppliers,
+  onOpenAnalytics,
   onNavigate
 }) {
   const [hoveredBar, setHoveredBar] = useState(null);
@@ -326,14 +327,34 @@ export function DashboardView({
 
       {/* Row 2: 3-Column Bento Analytics Grid */}
       <div className={styles.analyticsGrid}>
-        {/* Chart 1: Evoluție Intrări pe NIR (Zentra-inspired striped indigo bar chart) */}
-        <section className={styles.bentoCard}>
+        {/* Chart 1: Evoluție Intrări pe NIR (interactive — click card for full analytics, click bar for single NIR) */}
+        <section
+          className={`${styles.bentoCard} ${styles.supCardInteractive}`}
+          onClick={() => onOpenAnalytics?.()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpenAnalytics?.();
+            }
+          }}
+        >
           <div className={styles.cardHead}>
             <div>
               <h3 className={styles.cardTitle}>Evoluție Intrări pe NIR</h3>
-              <p className={styles.cardSub}>Ultimele {stats.chartData.length} recepții (click pe bară pentru detalii / print)</p>
+              <p className={styles.cardSub}>Apasă pe card pentru analiză completă • Click pe bară pentru detalii</p>
             </div>
-            <span className={styles.cardTag}>RON fără TVA</span>
+            <button
+              type="button"
+              className={styles.viewAllBtn}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenAnalytics?.();
+              }}
+            >
+              Analiză ({stats.totalNirs}) <ArrowRight size={13} />
+            </button>
           </div>
 
           {stats.chartData.length === 0 ? (
@@ -395,7 +416,10 @@ export function DashboardView({
                       className={styles.barGroup}
                       onMouseEnter={() => setHoveredBar(d)}
                       onMouseLeave={() => setHoveredBar(null)}
-                      onClick={() => onViewSheet(d.sheetName)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewSheet(d.sheetName);
+                      }}
                     >
                       <rect
                         x={x}
