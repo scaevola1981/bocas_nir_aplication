@@ -48,7 +48,7 @@ flowchart TD
 1. **Frontend & UI (React 18 + Vite 6 + CSS Modules):**
    - Design modern **Bento Financial Dashboard** cu teme Light/Dark: [`TopNav.jsx`](./src/components/TopNav.jsx), [`DashboardView.jsx`](./src/components/DashboardView.jsx), [`GestiuneView.jsx`](./src/components/GestiuneView.jsx), [`NirArchiveView.jsx`](./src/components/NirArchiveView.jsx), [`MaintenanceView.jsx`](./src/components/MaintenanceView.jsx).
    - Dialoguri și notificări personalizate: [`SuppliersModal.jsx`](./src/components/SuppliersModal.jsx), [`ConfirmModal.jsx`](./src/components/ConfirmModal.jsx), [`UpdateModal.jsx`](./src/components/UpdateModal.jsx), [`SuccessBanner.jsx`](./src/components/SuccessBanner.jsx), [`InstructionsModal.module.css`](./src/components/InstructionsModal.module.css).
-   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v18`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
+   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v19`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
 2. **Motorul de Parsare a Facturilor (`zipParser.js`, `xmlParser.js`, `pdfParser.js`):**
    - **Arhive `.zip` SPV ANAF (`zipParser.js`):** Extragere automată a XML-ului fiscal UBL folosind `jszip`, ignorând XML-ul de semnătură electronică.
    - **XML e-Factură (`xmlParser.js`):** Extragere din `cac:InvoiceLine`, cantități, prețuri, U/M și curățare sigură a denumirii furnizorului (`cleanSupplierName` cu word boundaries).
@@ -128,7 +128,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 
 ### 6. Testare Automată (`npm test`)
 
-* [`tests/core.test.mjs`](./tests/core.test.mjs) cuprinde **9 teste unitare și de integrare** (date strict fictive/mock, execuție ~110 ms):
+* [`tests/core.test.mjs`](./tests/core.test.mjs) cuprinde **10 teste unitare și de integrare** (date strict fictive/mock, execuție ~115 ms):
   1. `cleanSupplierName` (păstrează cuvinte precum `BOSCH`, `FISCHER`, `CONSTRUCT`, `BUCURESTI`)
   2. `parseInvoiceXml` (UBL mock ANAF)
   3. `parseRoNumber` (formate RO/EU)
@@ -138,6 +138,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
   7. `applyConsumableRules` (case- și diacritic-insensitive)
   8. `auditWorkbookIntegrity` (detectare diferențe sume, coduri duplicate, overflow)
   9. `undoLastNir` (ștergere ultimul NIR + actualizare formule `TOTAL`)
+  10. `rebuildNirSheetFromGestiune` (reconstruire NIR vechi > 22 poziții din Gestiune + actualizare lanț Cumulat)
 
 ---
 
@@ -149,7 +150,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 * **Flux de Dezvoltare & Actualizare (Zero Downtime):**
   1. Modificările noi se dezvoltă și se testează întâi pe branch-ul **`dev`**.
   2. La confirmare, se face merge și push pe **`main`**, ceea ce declanșează publicarea automată pe GitHub Pages (cca. 40–60 secunde).
-  3. Service Worker-ul (`bocas-pwa-v18`) detectează noua versiune fără a forța reload intempestiv; utilizatorul primește [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) cu lista noutăților și actualizează cu un singur click (`SKIP_WAITING` + `controllerchange`).
+  3. Service Worker-ul (`bocas-pwa-v19`) detectează noua versiune fără a forța reload intempestiv; utilizatorul primește [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) cu lista noutăților și actualizează cu un singur click (`SKIP_WAITING` + `controllerchange`).
 * **Pachete Desktop Electron:**
   * Windows (NSIS & Portable x64): `npm run dist:win`
   * macOS (DMG & ZIP, icon `public/app.icns`): `npm run dist:mac`

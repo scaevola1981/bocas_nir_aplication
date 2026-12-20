@@ -31,7 +31,8 @@ import {
   checkInvoiceDuplicate,
   repairAllWorkbookFormatting,
   auditWorkbookIntegrity,
-  undoLastNir
+  undoLastNir,
+  rebuildNirSheetFromGestiune
 } from './services/excelEngine';
 import { parseInvoicePdf } from './services/pdfParser';
 import { parseInvoiceXml } from './services/xmlParser';
@@ -82,6 +83,8 @@ export function App() {
   const [restoringId, setRestoringId] = useState(null);
   const [undoing, setUndoing] = useState(false);
   const [repairingFormatting, setRepairingFormatting] = useState(false);
+  const [repairFeedback, setRepairFeedback] = useState(null);
+  const [rebuildingSheet, setRebuildingSheet] = useState(null);
 
   const [loadingExcel, setLoadingExcel] = useState(false);
   const [excelError, setExcelError] = useState('');
@@ -195,6 +198,7 @@ export function App() {
         isNativeHandle: Boolean(fileData.isNativeHandle)
       });
       setSuppliersModalState({ open: false, supplierKey: null });
+      setRepairFeedback(null);
       setSuccessResult(null);
     } catch (err) {
       console.error(err);
@@ -482,6 +486,7 @@ export function App() {
   const handleRepairFormatting = async () => {
     if (!excelState.workbook) return;
     setRepairingFormatting(true);
+    setRepairFeedback(null);
     setErrorMsg('');
     try {
       await createSafetyBackup('Înainte de reparare & aliniere format', 'Formatare');
@@ -495,7 +500,22 @@ export function App() {
       });
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
-      syncWorkbookState(excelState.workbook, reAnalysis);
+      const afterAudit = syncWorkbookState(excelState.workbook, reAnalysis);
+      const afterCount = afterAudit?.issues?.length || 0;
+
+      let customMessage = '';
+      if (saveResult?.cancelled) {
+        customMessage = `Formatarea a fost aliniată în memorie pe ${fixedCount} foi NIR, dar salvarea pe disc a fost anulată.`;
+      } else if (afterCount === 0) {
+        customMessage = `Au fost standardizate toate cele ${fixedCount} foi NIR și foaia Gestiune. Auditul este acum 100% curat (0 atenționări).`;
+      } else {
+        customMessage = `Formatarea a fost aliniată pe toate cele ${fixedCount} foi NIR. Au rămas ${afterCount} ${afterCount === 1 ? 'atenționare care necesită' : 'atenționări care necesită'} acțiune dedicată (ex. „Reconstruiește din Gestiune” pentru NIR-urile vechi cu depășire).`;
+      }
+
+      setRepairFeedback({
+        type: afterCount === 0 && !saveResult?.cancelled ? 'ok' : 'info',
+        text: customMessage
+      });
 
       setSuccessResult({
         nirSheetName: 'Toate Foile',
@@ -507,8 +527,12 @@ export function App() {
         savedAs: saveResult?.savedAs,
         cancelled: saveResult?.cancelled,
         methodText: saveResult?.methodText,
-        title: 'Formatare reparată și aliniată cu succes!',
-        customMessage: `Au fost standardizate și curățate toate cele ${fixedCount} foi NIR și foaia Gestiune.`
+        title: saveResult?.cancelled
+          ? 'Formatare pregătită — salvare anulată'
+          : afterCount === 0
+            ? 'Formatare reparată și audit 100% curat!'
+            : `Formatare aliniată (${afterCount} atenționări rămase)`,
+        customMessage
       });
     } catch (err) {
       console.error(err);
@@ -516,6 +540,70 @@ export function App() {
     } finally {
       setRepairingFormatting(false);
     }
+  };
+
+  const executeRebuildNirFromGestiune = async (issue) => {
+    setConfirmDialog(null);
+    if (!excelState.workbook || !issue?.sheetName) return;
+
+    setRebuildingSheet(issue.sheetName);
+    setRepairFeedback(null);
+    setErrorMsg('');
+    try {
+      await createSafetyBackup(`Înainte de reconstruire NIR ${issue.sheetName}`, `Rebuild ${issue.sheetName}`);
+
+      const res = rebuildNirSheetFromGestiune(excelState.workbook, issue.sheetName);
+      const saveResult = await saveExcelFile(excelState.workbook, {
+        handle: excelState.fileHandle,
+        fileName: excelState.fileName,
+        isLocalApi: excelState.isLocalApi,
+        saveMode
+      });
+
+      const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
+      const afterAudit = syncWorkbookState(excelState.workbook, reAnalysis);
+      const afterCount = afterAudit?.issues?.length || 0;
+
+      const customMessage = saveResult?.cancelled
+        ? `Foaia NIR ${res.sheetName} a fost reconstruită în memorie (${res.itemsCount} poziții, ${res.total.toFixed(2)} lei), dar salvarea pe disc a fost anulată.`
+        : `Foaia NIR ${res.sheetName} a fost reconstruită cu ${res.itemsCount} poziții (${res.total.toFixed(2)} lei), TOTAL mutat pe rândul ${res.totalRow} și lanțul Cumulat actualizat.${afterCount === 0 ? ' Auditul este acum 100% curat!' : ''}`;
+
+      setRepairFeedback({
+        type: afterCount === 0 && !saveResult?.cancelled ? 'ok' : 'info',
+        text: customMessage
+      });
+
+      setSuccessResult({
+        nirSheetName: res.sheetName,
+        fileName: saveResult?.fileName || excelState.fileName,
+        savedInPlace: saveResult?.savedInPlace,
+        savedAs: saveResult?.savedAs,
+        cancelled: saveResult?.cancelled,
+        methodText: saveResult?.methodText,
+        title: saveResult?.cancelled
+          ? `NIR ${res.sheetName} reconstruit — salvare anulată`
+          : `NIR ${res.sheetName} reconstruit cu succes din Gestiune!`,
+        customMessage
+      });
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(`Eroare la reconstruirea foii ${issue.sheetName}: ${err.message}`);
+    } finally {
+      setRebuildingSheet(null);
+    }
+  };
+
+  const handleRebuildNirFromGestiune = (issue) => {
+    if (!excelState.workbook || !issue?.sheetName) return;
+    setConfirmDialog({
+      variant: 'warning',
+      title: `Reconstruiești foaia NIR ${issue.sheetName} din Gestiune?`,
+      message: `Foaia va fi refăcută complet folosind cele ${issue.gestCount} articole din Gestiune (cod ${issue.nirCode}, total ${Number(issue.gestSum || 0).toFixed(2)} lei). Rândurile TOTAL/Cumulat și legătura către foaia următoare vor fi mutate dinamic.`,
+      detail: 'Înainte de modificare se salvează automat un backup local în IndexedDB.',
+      confirmText: 'Reconstruiește acum',
+      cancelText: 'Renunță',
+      onConfirm: () => executeRebuildNirFromGestiune(issue)
+    });
   };
 
   const executeUndoLastNir = async () => {
@@ -837,7 +925,9 @@ export function App() {
               saveMode={saveMode}
               onChangeSaveMode={handleChangeSaveMode}
               savePickerSupported={supportsSaveFilePicker()}
-              onSaveExcelAs={handleSaveExcelAs}
+              repairFeedback={repairFeedback}
+              rebuildingSheet={rebuildingSheet}
+              onRebuildNirFromGestiune={handleRebuildNirFromGestiune}
             />
           </div>
         )}

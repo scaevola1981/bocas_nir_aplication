@@ -196,6 +196,30 @@
   font-size: 0.86rem;
 }
 
+.feedbackOk,
+.feedbackInfo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.68rem 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.feedbackOk {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid rgba(22, 163, 74, 0.28);
+}
+
+.feedbackInfo {
+  background: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+  border: 1px solid rgba(79, 70, 229, 0.25);
+}
+
 .issueList {
   list-style: none;
   display: flex;
@@ -206,12 +230,52 @@
 .issueError,
 .issueWarn {
   display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   padding: 0.65rem 0.85rem;
   border-radius: var(--radius-md);
   font-size: 0.83rem;
   font-weight: 500;
+}
+
+.issueLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 220px;
+}
+
+.issueIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.rebuildBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: var(--bg-surface);
+  color: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.rebuildBtn:hover:not(:disabled) {
+  background: var(--accent-indigo);
+  border-color: var(--accent-indigo);
+  color: #ffffff;
+}
+
+.rebuildBtn:disabled {
+  opacity: 0.6;
 }
 
 .issueError {

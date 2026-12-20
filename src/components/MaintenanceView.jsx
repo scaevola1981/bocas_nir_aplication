@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   ShieldCheck, AlertTriangle, Sparkles, RefreshCw, History,
   RotateCcw, Download, Tag, Plus, X, RotateCw,
-  FolderOutput, HardDrive, CheckCircle2, Info
+  FolderOutput, HardDrive, CheckCircle2, Info, Wrench
 } from 'lucide-react';
 import styles from './MaintenanceView.module.css';
 
@@ -39,7 +39,9 @@ export function MaintenanceView({
   saveMode = 'direct',
   onChangeSaveMode,
   savePickerSupported = false,
-  onSaveExcelAs
+  repairFeedback = null,
+  rebuildingSheet = null,
+  onRebuildNirFromGestiune
 }) {
   const [newRule, setNewRule] = useState('');
 
@@ -64,17 +66,6 @@ export function MaintenanceView({
               <p>Alege dacă modificările suprascriu direct fișierul deschis sau dacă vrei să alegi folderul și numele la fiecare salvare.</p>
             </div>
           </div>
-
-          {excelState.connected && onSaveExcelAs && (
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={onSaveExcelAs}
-            >
-              <FolderOutput size={14} />
-              <span>Salvează o copie acum...</span>
-            </button>
-          )}
         </div>
 
         <div className={styles.modeGrid}>
@@ -149,6 +140,13 @@ export function MaintenanceView({
           )}
         </div>
 
+        {repairFeedback && (
+          <div className={repairFeedback.type === 'ok' ? styles.feedbackOk : styles.feedbackInfo}>
+            {repairFeedback.type === 'ok' ? <CheckCircle2 size={16} /> : <Info size={16} />}
+            <span>{repairFeedback.text}</span>
+          </div>
+        )}
+
         {!excelState.connected ? (
           <p className={styles.mutedNote}>Conectează registrul Excel pentru a rula auditul de integritate.</p>
         ) : auditResult && auditResult.issues.length === 0 ? (
@@ -161,15 +159,46 @@ export function MaintenanceView({
           </div>
         ) : (
           <ul className={styles.issueList}>
-            {(auditResult?.issues || []).map((issue, idx) => (
-              <li
-                key={idx}
-                className={issue.severity === 'error' ? styles.issueError : styles.issueWarn}
-              >
-                <AlertTriangle size={15} />
-                <span>{issue.message}</span>
-              </li>
-            ))}
+            {(() => {
+              const shownRebuildFor = new Set();
+              return (auditResult?.issues || []).map((issue, idx) => {
+                const showRebuildBtn =
+                  Boolean(issue.canRebuildFromGestiune && issue.sheetName && onRebuildNirFromGestiune) &&
+                  !shownRebuildFor.has(issue.sheetName);
+                if (showRebuildBtn) shownRebuildFor.add(issue.sheetName);
+
+                return (
+                  <li
+                    key={idx}
+                    className={issue.severity === 'error' ? styles.issueError : styles.issueWarn}
+                  >
+                    <div className={styles.issueLeft}>
+                      <AlertTriangle size={15} className={styles.issueIcon} />
+                      <span>{issue.message}</span>
+                    </div>
+                    {showRebuildBtn && (
+                      <button
+                        type="button"
+                        className={styles.rebuildBtn}
+                        onClick={() => onRebuildNirFromGestiune(issue)}
+                        disabled={Boolean(rebuildingSheet)}
+                      >
+                        {rebuildingSheet === issue.sheetName ? (
+                          <RefreshCw size={13} className={styles.spin} />
+                        ) : (
+                          <Wrench size={13} />
+                        )}
+                        <span>
+                          {rebuildingSheet === issue.sheetName
+                            ? 'Se reconstruiește...'
+                            : 'Reconstruiește din Gestiune'}
+                        </span>
+                      </button>
+                    )}
+                  </li>
+                );
+              });
+            })()}
           </ul>
         )}
       </section>

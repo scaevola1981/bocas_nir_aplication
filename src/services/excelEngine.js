@@ -1349,6 +1349,10 @@ export function auditWorkbookIntegrity(workbook) {
         severity: 'error',
         code: 'TOTAL_MISMATCH',
         sheetName: inv.sheetName,
+        nirCode: matchedNirCode,
+        gestCount,
+        gestSum,
+        canRebuildFromGestiune: gestCount > 0,
         message: `${inv.sheetName}: totalul foii (${nirTotal.toFixed(2)} lei) diferă de intrările din Gestiune pe codul ${matchedNirCode} (${gestSum.toFixed(2)} lei, diferență ${diff > 0 ? '+' : ''}${diff.toFixed(2)} lei).`
       });
     }
@@ -1378,11 +1382,20 @@ export function auditWorkbookIntegrity(workbook) {
       }
 
       if (staleOnTotal || staleOnCumulat || staleBelow) {
+        const lastItemName = String(ws.getCell(`B${totalRow - 1}`).value || '').trim();
+        const isLegacyOverflow = lastItemName.length > 0;
         issues.push({
           severity: 'warning',
           code: 'OVERFLOW_RESIDUE',
           sheetName: inv.sheetName,
-          message: `${inv.sheetName}: detectate celule reziduale pe/sub rândul TOTAL (${totalRow}). Rulează „Aliniază & Repară Formatul” pentru curățare.`
+          isLegacyOverflow,
+          nirCode: matchedNirCode,
+          gestCount,
+          gestSum,
+          canRebuildFromGestiune: isLegacyOverflow && gestCount > 0,
+          message: isLegacyOverflow
+            ? `${inv.sheetName}: NIR vechi cu depășire peste rândul TOTAL (${totalRow}) — articolele suplimentare au fost suprascrise peste TOTAL/Cumulat. Folosește „Reconstruiește din Gestiune” pentru reparare completă.`
+            : `${inv.sheetName}: detectate celule reziduale pe/sub rândul TOTAL (${totalRow}). Apasă „Aliniază & Repară Formatul” pentru curățare automată.`
         });
       }
     }
@@ -1500,5 +1513,176 @@ export function undoLastNir(workbook) {
     removedNirNum: analysis.maxNirNum,
     removedGestiuneCode: nirGestiuneCode,
     removedGestiuneRows
+  };
+}
+
+// Reconstruiește integral o foaie NIR din intrările existente ale foii Gestiune (repară sigur NIR-urile vechi cu depășire > 22 poziții)
+export function rebuildNirSheetFromGestiune(workbook, sheetName) {
+  if (!workbook) throw new Error('Registrul Excel nu este încărcat.');
+
+  let ws = workbook.getWorksheet(sheetName);
+  if (!ws) {
+    const cleanNum = String(sheetName).replace(/\D+/g, '');
+    ws = workbook.getWorksheet(cleanNum) || workbook.getWorksheet(`Nir ${cleanNum}`);
+  }
+  if (!ws) throw new Error(`Foaia NIR „${sheetName}” nu a fost găsită.`);
+
+  const numMatch = ws.name.trim().match(/^(?:Nir\s*)?([0-9]+)$/i);
+  const nirNumber = numMatch ? parseInt(numMatch[1], 10) : parseInt(String(sheetName).replace(/\D+/g, ''), 10);
+  if (!Number.isFinite(nirNumber) || nirNumber <= 0) {
+    throw new Error(`Nu s-a putut determina numărul NIR pentru foaia „${ws.name}”.`);
+  }
+
+  const analysis = analyzeWorkbookInstance(workbook);
+  const gestiuneSheet = getGestiuneSheet(workbook);
+  if (!gestiuneSheet) {
+    throw new Error('Foaia Gestiune nu a fost găsită în registru.');
+  }
+
+  const endRow = analysis.totalRowNumber ? analysis.totalRowNumber - 1 : gestiuneSheet.rowCount;
+  const expectedNirCode = calculateNirGestiuneCode(analysis.yearStr, analysis.monthStr, nirNumber);
+  const nn = String(nirNumber).padStart(2, '0');
+
+  let matchedNirCode = expectedNirCode;
+  const rowsByCode = new Map();
+  for (let r = 5; r <= endRow; r++) {
+    const row = gestiuneSheet.getRow(r);
+    const name = String(row.getCell(1).value || '').trim();
+    if (!name || /Intocmit/i.test(name) || /^TOTAL$/i.test(name)) continue;
+    const nirCode = String(row.getCell(3).value || '').trim();
+    if (!nirCode) continue;
+    if (!rowsByCode.has(nirCode)) rowsByCode.set(nirCode, []);
+    rowsByCode.get(nirCode).push(row);
+  }
+
+  let matchedRows = rowsByCode.get(expectedNirCode) || [];
+  if (matchedRows.length === 0) {
+    for (const [k, list] of rowsByCode.entries()) {
+      if (k.length >= 4 && k.endsWith(nn)) {
+        matchedNirCode = k;
+        matchedRows = list;
+        break;
+      }
+    }
+  }
+
+  if (matchedRows.length === 0) {
+    throw new Error(`Nu s-au găsit articole în Gestiune pentru ${ws.name} (cod ${expectedNirCode}).`);
+  }
+
+  const items = matchedRows.map((row) => {
+    const name = String(row.getCell(1).value || '').trim();
+    const cod = String(row.getCell(2).value || '').trim();
+    const um = String(row.getCell(4).value || 'BUC.').trim();
+    const quantity = getNumericCellValue(row.getCell(8));
+    const unitPrice = getNumericCellValue(row.getCell(9));
+    const valInRaw = getNumericCellValue(row.getCell(10));
+    const total = valInRaw !== 0 ? valInRaw : quantity * unitPrice;
+    return { name, cod, um, quantity, unitPrice, total: Number(total.toFixed(2)) };
+  });
+
+  // Curățăm zona veche de produse + TOTAL/Cumulat + eventuale reziduuri sub rândul 38
+  const clearEnd = Math.max(ws.rowCount || 38, 38, 15 + items.length + 5);
+  for (let r = 15; r <= clearEnd; r++) {
+    const row = ws.getRow(r);
+    for (let c = 1; c <= 10; c++) {
+      const cell = row.getCell(c);
+      cell.value = null;
+      cell.border = undefined;
+    }
+  }
+
+  const firstItemRow = 15;
+  const lastItemRow = Math.max(36, firstItemRow + items.length - 1);
+  const totalRow = lastItemRow + 1;
+  const cumulatRow = totalRow + 1;
+
+  let sumTotal = 0;
+  for (let r = firstItemRow; r <= lastItemRow; r++) {
+    const idx = r - firstItemRow;
+    const item = items[idx];
+
+    ws.getCell(`A${r}`).value = idx + 1;
+    ws.getCell(`A${r}`).font = { name: 'Arial', size: 8 };
+    ws.getCell(`A${r}`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`A${r}`).border = NIR_THIN_BORDER;
+
+    if (item) {
+      sumTotal += item.total;
+      const safeName = /^[=+\-@]/.test(item.name.trim()) ? `'${item.name}` : item.name;
+      ws.getCell(`B${r}`).value = safeName;
+      ws.getCell(`C${r}`).value = item.um || 'BUC.';
+      ws.getCell(`D${r}`).value = item.quantity;
+      ws.getCell(`E${r}`).value = item.unitPrice;
+      ws.getCell(`F${r}`).value = { formula: `D${r}*E${r}`, result: item.total };
+      ws.getCell(`G${r}`).value = item.cod;
+    } else {
+      ws.getCell(`B${r}`).value = null;
+      ws.getCell(`C${r}`).value = null;
+      ws.getCell(`D${r}`).value = null;
+      ws.getCell(`E${r}`).value = null;
+      ws.getCell(`F${r}`).value = { formula: `D${r}*E${r}`, result: 0 };
+      ws.getCell(`G${r}`).value = null;
+    }
+  }
+
+  ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach((col) => {
+    ws.getCell(`${col}${totalRow}`).border = NIR_THIN_BORDER;
+  });
+  ws.getCell(`B${totalRow}`).value = 'TOTAL';
+  ws.getCell(`B${totalRow}`).font = { name: 'Arial', size: 8, bold: true };
+  ws.getCell(`B${totalRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+  ws.getCell(`F${totalRow}`).value = {
+    formula: `SUM(F${firstItemRow}:F${lastItemRow})`,
+    result: Number(sumTotal.toFixed(2))
+  };
+  ws.getCell(`F${totalRow}`).font = { name: 'Arial', size: 8, bold: true };
+  ws.getCell(`F${totalRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+  ws.getCell(`F${totalRow}`).numFmt = '#,##0.00';
+
+  // Identificăm foaia NIR anterioară și foaia NIR următoare pentru a păstra lanțul Cumulat corect
+  const nirSheets = [];
+  workbook.eachSheet((s) => {
+    const m = s.name.trim().match(/^(?:Nir\s*)?([0-9]+)$/i);
+    if (m) nirSheets.push({ num: parseInt(m[1], 10), sheet: s });
+  });
+  nirSheets.sort((a, b) => a.num - b.num);
+
+  let prevEntry = null;
+  let nextEntry = null;
+  for (const entry of nirSheets) {
+    if (entry.num < nirNumber) prevEntry = entry;
+    if (entry.num > nirNumber && !nextEntry) nextEntry = entry;
+  }
+
+  const fCumulat = ws.getCell(`F${cumulatRow}`);
+  if (prevEntry) {
+    const prevBounds = getNirTableBounds(prevEntry.sheet);
+    fCumulat.value = { formula: `F${totalRow}+'${prevEntry.sheet.name}'!F${prevBounds.cumulatRow}` };
+  } else {
+    fCumulat.value = { formula: `F${totalRow}` };
+  }
+  fCumulat.font = { name: 'Arial', size: 8, bold: false };
+  fCumulat.alignment = { horizontal: 'right', vertical: 'middle' };
+  fCumulat.numFmt = '#,##0.00';
+
+  if (nextEntry) {
+    const nextBounds = getNirTableBounds(nextEntry.sheet);
+    const nextCumulatCell = nextEntry.sheet.getCell(`F${nextBounds.cumulatRow}`);
+    nextCumulatCell.value = {
+      formula: `F${nextBounds.totalRow}+'${ws.name}'!F${cumulatRow}`
+    };
+  }
+
+  repairAllWorkbookFormatting(workbook);
+
+  return {
+    sheetName: ws.name,
+    nirNumber,
+    nirCode: matchedNirCode,
+    itemsCount: items.length,
+    total: Number(sumTotal.toFixed(2)),
+    totalRow,
+    cumulatRow
   };
 }

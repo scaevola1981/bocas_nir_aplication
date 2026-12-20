@@ -37,7 +37,8 @@ const {
   getNirTableBounds,
   repairAllWorkbookFormatting,
   auditWorkbookIntegrity,
-  undoLastNir
+  undoLastNir,
+  rebuildNirSheetFromGestiune
 } = await import('../src/services/excelEngine.js');
 
 function createSeedWorkbook() {
@@ -451,4 +452,91 @@ test('undoLastNir removes latest NIR sheet and matching Gestiune rows and update
   const auditAfter = auditWorkbookIntegrity(wb);
   assert.equal(auditAfter.ok, true);
   assert.equal(auditAfter.totalGestiuneProducts, 5);
+});
+
+test('rebuildNirSheetFromGestiune repairs legacy >22 overflow NIR and updates cumulative chain', () => {
+  const wb = new ExcelJS.Workbook();
+  const g = wb.addWorksheet('Gestiune');
+  g.getCell('A1').value = 'GESTIUNE DECEMBRIE 2026';
+  g.getCell('A4').value = 'Denumire produs';
+
+  // 25 products in Gestiune belonging to NIR 16 (code 261216)
+  for (let i = 1; i <= 25; i++) {
+    const r = 4 + i;
+    g.getCell(`A${r}`).value = `Produs 16-${i}`;
+    g.getCell(`B${r}`).value = String(17900 + i);
+    g.getCell(`C${r}`).value = '261216';
+    g.getCell(`D${r}`).value = 'BUC.';
+    g.getCell(`H${r}`).value = 1;
+    g.getCell(`I${r}`).value = 10;
+    g.getCell(`J${r}`).value = { formula: `H${r}*I${r}`, result: 10 };
+  }
+  // 1 product for NIR 17 (code 261217)
+  g.getCell('A30').value = 'Produs 17-1';
+  g.getCell('B30').value = '17926';
+  g.getCell('C30').value = '261217';
+  g.getCell('D30').value = 'BUC.';
+  g.getCell('H30').value = 2;
+  g.getCell('I30').value = 50;
+  g.getCell('J30').value = { formula: 'H30*I30', result: 100 };
+  g.getCell('A31').value = 'TOTAL';
+  g.getCell('J31').value = { formula: 'SUM(J5:J30)', result: 350 };
+
+  // Corrupted legacy NIR 16 sheet (only 22 rows populated, stale overflow on rows 37-39)
+  const ws16 = wb.addWorksheet('16');
+  ws16.getCell('F7').value = 16;
+  ws16.getCell('E9').value = 'FURNIZOR 16 SRL';
+  ws16.getCell('D11').value = 'FACT-16';
+  ws16.getCell('F11').value = '10,12,2026';
+  for (let i = 1; i <= 22; i++) {
+    const r = 14 + i;
+    ws16.getCell(`A${r}`).value = i;
+    ws16.getCell(`B${r}`).value = `Produs 16-${i}`;
+    ws16.getCell(`C${r}`).value = 'BUC.';
+    ws16.getCell(`D${r}`).value = 1;
+    ws16.getCell(`E${r}`).value = 10;
+    ws16.getCell(`F${r}`).value = { formula: `D${r}*E${r}`, result: 10 };
+    ws16.getCell(`G${r}`).value = String(17900 + i);
+  }
+  ws16.getCell('B37').value = 'TOTAL';
+  ws16.getCell('C37').value = 'BUC.'; // stale overflow residue
+  ws16.getCell('F37').value = { formula: 'SUM(F15:F36)', result: 220 };
+  ws16.getCell('B38').value = 'Produs 16-24'; // stale overflow below TOTAL
+  ws16.getCell('F38').value = { formula: 'F37' };
+
+  // Next NIR 17 referencing old '16'!F38
+  const ws17 = wb.addWorksheet('17');
+  ws17.getCell('F7').value = 17;
+  ws17.getCell('E9').value = 'FURNIZOR 17 SRL';
+  ws17.getCell('D11').value = 'FACT-17';
+  ws17.getCell('F11').value = '12,12,2026';
+  ws17.getCell('A15').value = 1;
+  ws17.getCell('B15').value = 'Produs 17-1';
+  ws17.getCell('C15').value = 'BUC.';
+  ws17.getCell('D15').value = 2;
+  ws17.getCell('E15').value = 50;
+  ws17.getCell('F15').value = { formula: 'D15*E15', result: 100 };
+  ws17.getCell('G15').value = '17926';
+  ws17.getCell('B37').value = 'TOTAL';
+  ws17.getCell('F37').value = { formula: 'SUM(F15:F36)', result: 100 };
+  ws17.getCell('F38').value = { formula: "F37+'16'!F38" };
+
+  const badAudit = auditWorkbookIntegrity(wb);
+  assert.equal(badAudit.ok, false);
+  const mismatch = badAudit.issues.find((i) => i.code === 'TOTAL_MISMATCH' && i.sheetName === '16');
+  const overflow = badAudit.issues.find((i) => i.code === 'OVERFLOW_RESIDUE' && i.sheetName === '16');
+  assert.ok(mismatch && mismatch.canRebuildFromGestiune === true);
+  assert.ok(overflow && overflow.isLegacyOverflow === true && overflow.canRebuildFromGestiune === true);
+
+  const res = rebuildNirSheetFromGestiune(wb, '16');
+  assert.equal(res.itemsCount, 25);
+  assert.equal(res.total, 250);
+  assert.equal(res.totalRow, 40);
+  assert.equal(res.cumulatRow, 41);
+
+  assert.equal(ws17.getCell('F38').value.formula, "F37+'16'!F41");
+
+  const cleanAudit = auditWorkbookIntegrity(wb);
+  assert.equal(cleanAudit.ok, true);
+  assert.equal(cleanAudit.issues.length, 0);
 });
