@@ -47,8 +47,8 @@ flowchart TD
 #### Componentele Arhitecturale:
 1. **Frontend & UI (React 18 + Vite 6 + CSS Modules):**
    - Design modern **Bento Financial Dashboard** cu teme Light/Dark: [`TopNav.jsx`](./src/components/TopNav.jsx), [`DashboardView.jsx`](./src/components/DashboardView.jsx), [`GestiuneView.jsx`](./src/components/GestiuneView.jsx), [`NirArchiveView.jsx`](./src/components/NirArchiveView.jsx), [`MaintenanceView.jsx`](./src/components/MaintenanceView.jsx).
-   - Dialoguri și notificări personalizate: [`SuppliersModal.jsx`](./src/components/SuppliersModal.jsx), [`NirAnalyticsModal.jsx`](./src/components/NirAnalyticsModal.jsx), [`QuickSearchModal.jsx`](./src/components/QuickSearchModal.jsx), [`ConfirmModal.jsx`](./src/components/ConfirmModal.jsx), [`UpdateModal.jsx`](./src/components/UpdateModal.jsx), [`SuccessBanner.jsx`](./src/components/SuccessBanner.jsx), [`InstructionsModal.module.css`](./src/components/InstructionsModal.module.css).
-   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v24`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
+   - Dialoguri și notificări personalizate: [`SuppliersModal.jsx`](./src/components/SuppliersModal.jsx), [`NirAnalyticsModal.jsx`](./src/components/NirAnalyticsModal.jsx), [`QuickSearchModal.jsx`](./src/components/QuickSearchModal.jsx), [`ConfirmModal.jsx`](./src/components/ConfirmModal.jsx), [`UpdateModal.jsx`](./src/components/UpdateModal.jsx), [`SuccessBanner.jsx`](./src/components/SuccessBanner.jsx), [`ErrorBoundary.jsx`](./src/components/ErrorBoundary.jsx).
+   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v25`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
 2. **Motorul de Parsare a Facturilor (`zipParser.js`, `xmlParser.js`, `pdfParser.js`):**
    - **Arhive `.zip` SPV ANAF (`zipParser.js`):** Extragere automată a XML-ului fiscal UBL folosind `jszip`, ignorând XML-ul de semnătură electronică.
    - **XML e-Factură (`xmlParser.js`):** Extragere din `cac:InvoiceLine`, cantități, prețuri, U/M și curățare sigură a denumirii furnizorului (`cleanSupplierName` cu word boundaries).
@@ -117,18 +117,19 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 | :--- | :--- | :---: |
 | **Confidențialitate Date Financiare** | **Zero-Server Storage:** Facturile (`.zip`/`.xml`/`.pdf`) și registrele `.xlsx` sunt procesate **exclusiv local în memoria RAM**, iar backup-urile stau local în **IndexedDB**. Conformitate 100% GDPR. | **ZERO** |
 | **Zero Telemetrie Externă** | Sentry, `ntfy.sh`, SSE (`EventSource`) și toate modulele de monitorizare/telemetrie (`DevOpsMonitor`, `standalone-monitor/`, `localHealthStore.js`, `remoteTelemetry.js`) au fost **complet eliminate** din proiect. | **ZERO** |
-| **Resurse 100% Locale & CSP Strict** | Fără CDN-uri externe și fără Google Fonts; `pdf.worker.min.js` este servit local. [`index.html`](./index.html) impune `connect-src 'self'`. | **SECURIZAT** |
-| **Izolare Desktop Electron** | Serverul local din [`electron/main.cjs`](./electron/main.cjs) este legat strict pe `127.0.0.1`, fără `Access-Control-Allow-Origin: *`, cu verificare anti path-traversal pe `dist/`. | **SECURIZAT** |
-| **Prevenire Excel Formula Injection** | Denumirile care încep cu `=`, `+`, `-`, `@` sunt prefixate sigur la scriere pentru a preveni execuția malițioasă de formule în MS Excel. | **SECURIZAT** |
+| **Resurse 100% Locale & CSP Strict** | Fără CDN-uri externe și fără Google Fonts; `pdf.worker.min.js` este servit local. [`index.html`](./index.html) impune `connect-src 'self'`, `object-src 'none'`, `base-uri 'self'` și `form-action 'none'`. | **SECURIZAT** |
+| **Izolare Desktop Electron** | Serverul local din [`electron/main.cjs`](./electron/main.cjs) ascultă strict pe `127.0.0.1`, verifică `Origin`, limitează `POST /api/excel` la 50 MB, activează `sandbox: true` și blochează navigările externe / pop-up-urile. | **SECURIZAT** |
+| **Prevenire Excel Formula Injection** | `sanitizeExcelText` prefixează cu `'` orice text extern care începe cu `=`, `+`, `-`, `@`, `\t`, `\r` (furnizor, nr. factură, dată, produs, U/M). | **SECURIZAT** |
+| **Protecție anti-ZIP-bomb & NaN** | `zipParser.js` limitează arhivele la 25 MB, 50 XML-uri și 10 MB/XML; `xmlParser.js` folosește `safeFloat` pentru a elimina valorile `NaN`. | **SECURIZAT** |
 | **Protecție XXE (XML External Entities)** | `fast-xml-parser` rulează fără rezolvare de entități externe sau acces la rețea/DTD. | **SECURIZAT** |
 | **Securitate Comunicații Web** | Găzduire pe **GitHub Pages** prin **HTTPS / TLS**. | **SECURIZAT** |
-| **Protecție Repository Git** | Fără fișiere reale `.xlsx`, `.xls`, `.xlsm`, `.xml`, `.pdf`, `.p12`, `.pfx` sau `.env` în Git. Testele folosesc exclusiv date fictive. | **SECURIZAT** |
+| **Protecție Repository Git & Date Private** | Fără fișiere reale `.xlsx`, `.xls`, `.xlsm`, `.xml`, `.pdf`, `.p12`, `.pfx` sau `.env` în Git și fără IBAN/telefon/email personal în codul sursă public. | **SECURIZAT** |
 
 ---
 
 ### 6. Testare Automată (`npm test`)
 
-* [`tests/core.test.mjs`](./tests/core.test.mjs) cuprinde **10 teste unitare și de integrare** (date strict fictive/mock, execuție ~115 ms):
+* [`tests/core.test.mjs`](./tests/core.test.mjs) cuprinde **13 teste unitare și de integrare** (date strict fictive/mock, execuție ~120 ms):
   1. `cleanSupplierName` (păstrează cuvinte precum `BOSCH`, `FISCHER`, `CONSTRUCT`, `BUCURESTI`)
   2. `parseInvoiceXml` (UBL mock ANAF)
   3. `parseRoNumber` (formate RO/EU)
@@ -139,6 +140,9 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
   8. `auditWorkbookIntegrity` (detectare diferențe sume, coduri duplicate, overflow)
   9. `undoLastNir` (ștergere ultimul NIR + actualizare formule `TOTAL`)
   10. `rebuildNirSheetFromGestiune` (reconstruire NIR vechi > 22 poziții din Gestiune + actualizare lanț Cumulat)
+  11. `sanitizeExcelText` & `cellToString` (protecție completă Formula Injection + conversie sigură `Date`/`RichText`/`Formula`/`Hyperlink`/`Error`)
+  12. `parseInvoiceXml` reziliență la `NaN` / noduri numerice invalide
+  13. `parseInvoiceZip` limite anti-ZIP-bomb (mărime arhivă & număr maxim XML-uri)
 
 ---
 
@@ -150,7 +154,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 * **Flux de Dezvoltare & Actualizare (Zero Downtime):**
   1. Modificările noi se dezvoltă și se testează întâi pe branch-ul **`dev`**.
   2. La confirmare, se face merge și push pe **`main`**, ceea ce declanșează publicarea automată pe GitHub Pages (cca. 40–60 secunde).
-  3. Service Worker-ul (`bocas-pwa-v24`) detectează noua versiune fără a forța modalul sau reload-ul; butonul de actualizări din `TopNav` își schimbă culoarea (portocaliu cu puls), iar [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) se deschide exclusiv când utilizatorul apasă acel buton (`SKIP_WAITING` + `controllerchange`).
+  3. Service Worker-ul (`bocas-pwa-v25`) detectează noua versiune fără a forța modalul sau reload-ul; butonul de actualizări din `TopNav` își schimbă culoarea (portocaliu cu puls), iar [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) se deschide exclusiv când utilizatorul apasă acel buton (`SKIP_WAITING` + `controllerchange`).
 * **Pachete Desktop Electron:**
   * Windows (NSIS & Portable x64): `npm run dist:win`
   * macOS (DMG & ZIP, icon `public/app.icns`): `npm run dist:mac`

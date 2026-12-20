@@ -99,6 +99,7 @@ export function App() {
   const [suppliersModalState, setSuppliersModalState] = useState({ open: false, supplierKey: null });
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showQuickSearch, setShowQuickSearch] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [gestiuneSearchSeed, setGestiuneSearchSeed] = useState({ query: '', seq: 0 });
   const isMacPlatform = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
   const quickSearchShortcut = isMacPlatform ? '⌘K' : 'Ctrl K';
@@ -157,6 +158,17 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('bocas_theme', theme);
   }, [theme]);
+
+  // Avertisment la închiderea ferestrei dacă o salvare pe disc a fost anulată (modificări doar în memorie)
+  useEffect(() => {
+    if (!hasUnsavedChanges) return undefined;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   // Căutare rapidă universală: Ctrl + K (Windows/Linux) sau Cmd + K (macOS)
   useEffect(() => {
@@ -231,6 +243,7 @@ export function App() {
       setSuppliersModalState({ open: false, supplierKey: null });
       setShowAnalyticsModal(false);
       setRepairFeedback(null);
+      setHasUnsavedChanges(false);
       setSuccessResult(null);
     } catch (err) {
       console.error(err);
@@ -253,8 +266,12 @@ export function App() {
     const allInvoicesToCheck = [...(excelState.existingInvoices || [])];
     const currentRules = getConsumableRules();
 
+    const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
     try {
       for (const file of files) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          throw new Error(`Fișierul „${file.name}” depășește limita de siguranță de 25 MB.`);
+        }
         const buffer = await file.arrayBuffer();
         const lower = file.name.toLowerCase();
         let extracted = [];
@@ -432,15 +449,21 @@ export function App() {
 
       const result = await processInvoiceIntoExcel(excelState.workbook, invoicePayload);
 
-      const saveResult = await saveExcelFile(excelState.workbook, {
-        handle: excelState.fileHandle,
-        fileName: excelState.fileName,
-        isLocalApi: excelState.isLocalApi,
-        saveMode
-      });
+      let saveResult = { savedInPlace: false, savedAs: false, cancelled: true, fileName: excelState.fileName };
+      try {
+        saveResult = await saveExcelFile(excelState.workbook, {
+          handle: excelState.fileHandle,
+          fileName: excelState.fileName,
+          isLocalApi: excelState.isLocalApi,
+          saveMode
+        });
+      } finally {
+        const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
+        syncWorkbookState(excelState.workbook, reAnalysis);
+      }
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
-      syncWorkbookState(excelState.workbook, reAnalysis);
+      setHasUnsavedChanges(Boolean(saveResult?.cancelled));
 
       setSuccessResult({
         ...result,
@@ -501,6 +524,7 @@ export function App() {
         excelState.fileName || 'Registru_Gestiune.xlsx'
       );
       if (!res.cancelled) {
+        setHasUnsavedChanges(false);
         setSuccessResult({
           title: 'Registru Excel salvat cu succes!',
           customMessage: res.savedAs
@@ -534,6 +558,7 @@ export function App() {
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
       const afterAudit = syncWorkbookState(excelState.workbook, reAnalysis);
       const afterCount = afterAudit?.issues?.length || 0;
+      setHasUnsavedChanges(Boolean(saveResult?.cancelled));
 
       let customMessage = '';
       if (saveResult?.cancelled) {
@@ -595,6 +620,7 @@ export function App() {
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
       const afterAudit = syncWorkbookState(excelState.workbook, reAnalysis);
       const afterCount = afterAudit?.issues?.length || 0;
+      setHasUnsavedChanges(Boolean(saveResult?.cancelled));
 
       const customMessage = saveResult?.cancelled
         ? `Foaia NIR ${res.sheetName} a fost reconstruită în memorie (${res.itemsCount} poziții, ${res.total.toFixed(2)} lei), dar salvarea pe disc a fost anulată.`
@@ -657,6 +683,7 @@ export function App() {
 
       const reAnalysis = analyzeWorkbookInstance(excelState.workbook);
       syncWorkbookState(excelState.workbook, reAnalysis);
+      setHasUnsavedChanges(Boolean(saveResult?.cancelled));
 
       setSuccessResult({
         nirSheetName: undoRes.removedNirSheet,

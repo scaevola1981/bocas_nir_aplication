@@ -1,5 +1,5 @@
 // Service Worker for Bocas Project PWA Desktop App
-const CACHE_NAME = 'bocas-pwa-v24';
+const CACHE_NAME = 'bocas-pwa-v25';
 
 self.addEventListener('install', (event) => {
   // Nu apelăm skipWaiting() aici — așteptăm confirmarea utilizatorului (SKIP_WAITING) din UpdateModal
@@ -35,8 +35,8 @@ self.addEventListener('fetch', (event) => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseToCache = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+            return cache.put(event.request, responseToCache);
+          }).catch(() => {});
         }
         return networkResponse;
       })

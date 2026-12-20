@@ -14,6 +14,13 @@ export const UNIT_CODE_MAP = {
   'PR': 'PER'
 };
 
+function safeFloat(node, fallback = 0) {
+  const raw = typeof node === 'object' && node !== null ? node['#text'] : node;
+  if (raw === null || raw === undefined || raw === '') return fallback;
+  const n = parseFloat(String(raw).trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export function mapUnitCode(code) {
   if (!code) return 'BUC.';
   const upper = String(code).trim().toUpperCase();
@@ -65,19 +72,20 @@ export function parseInvoiceXml(xmlContent) {
   if (!Array.isArray(rawLines)) {
     rawLines = [rawLines];
   }
+  rawLines = rawLines.filter((line) => line && typeof line === 'object');
 
   const items = rawLines.map((line, idx) => {
     const name = line['cac:Item']?.['cbc:Name'] || line.Item?.Name || `Articol ${idx + 1}`;
     
-    const qtyNode = line['cbc:InvoicedQuantity'] || line.InvoicedQuantity || 1;
-    const quantity = typeof qtyNode === 'object' ? parseFloat(qtyNode['#text'] || 1) : parseFloat(qtyNode || 1);
-    const unitCode = typeof qtyNode === 'object' ? qtyNode['@_unitCode'] : 'H87';
+    const qtyNode = line['cbc:InvoicedQuantity'] || line.InvoicedQuantity;
+    const quantity = safeFloat(qtyNode, 1);
+    const unitCode = typeof qtyNode === 'object' && qtyNode !== null ? qtyNode['@_unitCode'] : 'H87';
     
-    const priceNode = line['cac:Price']?.['cbc:PriceAmount'] || line.Price?.PriceAmount || 0;
-    const unitPrice = typeof priceNode === 'object' ? parseFloat(priceNode['#text'] || 0) : parseFloat(priceNode || 0);
+    const priceNode = line['cac:Price']?.['cbc:PriceAmount'] || line.Price?.PriceAmount;
+    const unitPrice = safeFloat(priceNode, 0);
 
-    const valNode = line['cbc:LineExtensionAmount'] || line.LineExtensionAmount || (quantity * unitPrice);
-    const totalWithoutVat = typeof valNode === 'object' ? parseFloat(valNode['#text'] || 0) : parseFloat(valNode || 0);
+    const valNode = line['cbc:LineExtensionAmount'] || line.LineExtensionAmount;
+    const totalWithoutVat = safeFloat(valNode, quantity * unitPrice);
 
     return {
       id: idx + 1,
@@ -95,9 +103,8 @@ export function parseInvoiceXml(xmlContent) {
                        monetary?.TaxExclusiveAmount ||
                        monetary?.['cbc:LineExtensionAmount'] ||
                        monetary?.LineExtensionAmount;
-  const parsedTotalNet = totalNetNode !== undefined
-    ? (typeof totalNetNode === 'object' ? parseFloat(totalNetNode['#text'] || 0) : parseFloat(totalNetNode || 0))
-    : items.reduce((acc, it) => acc + (it.totalWithoutVat || 0), 0);
+  const linesSum = items.reduce((acc, it) => acc + (Number.isFinite(it.totalWithoutVat) ? it.totalWithoutVat : 0), 0);
+  const parsedTotalNet = totalNetNode !== undefined ? safeFloat(totalNetNode, linesSum) : linesSum;
 
   return {
     supplierName: cleanSupplierName(supplierName),

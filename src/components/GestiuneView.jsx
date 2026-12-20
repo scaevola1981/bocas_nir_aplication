@@ -1,16 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, FolderOutput, Table2, FolderOpen } from 'lucide-react';
-import { getGestiuneSheet } from '../services/excelEngine';
+import { getGestiuneSheet, cellToString } from '../services/excelEngine';
 import styles from './GestiuneView.module.css';
 
 function readCell(cell) {
-  const v = cell?.value;
-  if (v === null || v === undefined) return '';
-  if (typeof v === 'object') {
-    if (v.result !== undefined && v.result !== null) return String(v.result);
-    return v.formula ? `=${v.formula}` : '';
-  }
-  return String(v);
+  return cellToString(cell);
 }
 
 function toNum(val) {

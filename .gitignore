@@ -13,6 +13,7 @@ dist_electron
 *.pdf
 *.xml
 *.pfx
+*.p12
 *.pem
 *.key
 *.env

@@ -38,7 +38,9 @@ const {
   repairAllWorkbookFormatting,
   auditWorkbookIntegrity,
   undoLastNir,
-  rebuildNirSheetFromGestiune
+  rebuildNirSheetFromGestiune,
+  sanitizeExcelText,
+  cellToString
 } = await import('../src/services/excelEngine.js');
 
 function createSeedWorkbook() {
@@ -539,4 +541,59 @@ test('rebuildNirSheetFromGestiune repairs legacy >22 overflow NIR and updates cu
   const cleanAudit = auditWorkbookIntegrity(wb);
   assert.equal(cleanAudit.ok, true);
   assert.equal(cleanAudit.issues.length, 0);
+});
+
+test('sanitizeExcelText escapes formula injection and cellToString handles Date/RichText/Formula/Error safely', () => {
+  assert.equal(sanitizeExcelText('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(sanitizeExcelText('+CMD|calc'), "'+CMD|calc");
+  assert.equal(sanitizeExcelText('  -100'), "'  -100");
+  assert.equal(sanitizeExcelText('@HYPERLINK("x")'), "'@HYPERLINK(\"x\")");
+  assert.equal(sanitizeExcelText('\tTEST'), "'\tTEST");
+  assert.equal(sanitizeExcelText('Produs normal'), 'Produs normal');
+  assert.equal(sanitizeExcelText(null), '');
+
+  assert.equal(cellToString(new Date(2026, 11, 5)), '05,12,2026');
+  assert.equal(cellToString({ richText: [{ text: 'RO ' }, { text: '12345' }] }), 'RO 12345');
+  assert.equal(cellToString({ formula: 'A1+B1', result: 42.5 }), '42.5');
+  assert.equal(cellToString({ text: 'Link', hyperlink: 'https://example.invalid' }), 'Link');
+  assert.equal(cellToString({ error: '#REF!' }), '');
+  assert.equal(cellToString({ value: 'Wrapped' }), 'Wrapped');
+  assert.equal(cellToString(null), '');
+});
+
+test('parseInvoiceXml handles malformed numeric values without producing NaN', () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+           xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+           xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+    <cbc:ID>BAD-NUM-1</cbc:ID>
+    <cbc:IssueDate>2026-12-20</cbc:IssueDate>
+    <cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>EXEMPLU SRL</cbc:Name></cac:PartyName></cac:Party></cac:AccountingSupplierParty>
+    <cac:InvoiceLine>
+      <cbc:InvoicedQuantity unitCode="H87">abc</cbc:InvoicedQuantity>
+      <cbc:LineExtensionAmount>not-a-number</cbc:LineExtensionAmount>
+      <cac:Item><cbc:Name>Produs cu numere invalide</cbc:Name></cac:Item>
+      <cac:Price><cbc:PriceAmount>invalid</cbc:PriceAmount></cac:Price>
+    </cac:InvoiceLine>
+  </Invoice>`;
+
+  const res = parseInvoiceXml(xml);
+  assert.equal(res.items.length, 1);
+  assert.equal(Number.isNaN(res.items[0].quantity), false);
+  assert.equal(Number.isNaN(res.items[0].unitPrice), false);
+  assert.equal(Number.isNaN(res.items[0].totalWithoutVat), false);
+  assert.equal(Number.isNaN(res.totalInvoice), false);
+  assert.equal(res.totalInvoice, 0);
+});
+
+test('parseInvoiceZip rejects oversized archives and excessive XML entries', async () => {
+  const fakeHugeBuffer = { byteLength: 26 * 1024 * 1024 };
+  await assert.rejects(() => parseInvoiceZip(fakeHugeBuffer, 'huge.zip'), /limita de siguranță/i);
+
+  const zip = new JSZip();
+  for (let i = 0; i < 55; i++) {
+    zip.file(`inv_${i}.xml`, '<Invoice></Invoice>');
+  }
+  const manyBuf = await zip.generateAsync({ type: 'arraybuffer' });
+  await assert.rejects(() => parseInvoiceZip(manyBuf, 'many.zip'), /prea multe fișiere XML/i);
 });

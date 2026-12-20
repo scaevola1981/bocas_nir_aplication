@@ -83,7 +83,7 @@ export function DropZone({ onFilesSelected, disabled, processing }) {
           {disabled && (
             <div className={styles.warningNote}>
               <AlertTriangle size={15} />
-              <span>Conectează mai întâi registrul Excel din bara laterală din stânga.</span>
+              <span>Conectează mai întâi registrul Excel din bara de sus.</span>
             </div>
           )}
         </div>

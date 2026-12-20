@@ -18,6 +18,13 @@ function startEmbeddedServer() {
         const url = new URL(req.url, 'http://127.0.0.1');
 
         if (url.pathname === '/api/excel') {
+          // Protecție strictă Origin / Host — permite doar apeluri din loopback local
+          const origin = req.headers.origin;
+          if (origin && !/^http:\/\/127\.0\.0\.1(?::\d+)?$/.test(origin)) {
+            res.writeHead(403);
+            return res.end(JSON.stringify({ error: 'Origine neautorizată.' }));
+          }
+
           // Caută Document de lucru.xlsx pe Desktop-ul utilizatorului (Windows sau Mac)
           let desktopPath = '';
           try {
@@ -41,9 +48,23 @@ function startEmbeddedServer() {
               return res.end(JSON.stringify({ error: 'Fișierul nu a fost găsit pe Desktop.' }));
             }
           } else if (req.method === 'POST') {
+            const MAX_POST_BYTES = 50 * 1024 * 1024;
+            let totalBytes = 0;
+            let aborted = false;
             const chunks = [];
-            req.on('data', (c) => chunks.push(c));
+            req.on('data', (c) => {
+              totalBytes += c.length;
+              if (totalBytes > MAX_POST_BYTES) {
+                aborted = true;
+                res.writeHead(413);
+                res.end(JSON.stringify({ error: 'Fișierul depășește limita de 50 MB.' }));
+                req.destroy();
+                return;
+              }
+              chunks.push(c);
+            });
             req.on('end', () => {
+              if (aborted) return;
               const buf = Buffer.concat(chunks);
               // Salvează direct pe Desktop
               fs.writeFileSync(filePath, buf);
@@ -121,9 +142,18 @@ async function createWindow() {
     icon: iconPath,
     webPreferences: {
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      sandbox: true
     },
     autoHideMenuBar: true
+  });
+
+  // Blocare navigări externe și pop-up-uri nesigure
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    if (!targetUrl.startsWith(`http://127.0.0.1:${port}`)) {
+      event.preventDefault();
+    }
   });
 
   win.loadURL(`http://127.0.0.1:${port}`);

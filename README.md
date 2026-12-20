@@ -100,7 +100,7 @@ Conform directivei obligatorii din [`AGENTS.md`](./AGENTS.md), aplicația respec
 - **Prelucrare Excel & Arhive:** `exceljs`, `jszip` (hoisted via `exceljs`)
 - **Parsare Documente:** `pdfjs-dist` (local worker), `fast-xml-parser`
 - **Stocare Locală:** File System Access API, IndexedDB (`backupStore`), `localStorage` (`bocas_theme`, `bocas_save_mode`, reguli consumabile)
-- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v24`), `manifest.json`
+- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v25`), `manifest.json`
 - **Testare Automată:** Node test runner (`tests/core.test.mjs`)
 - **CI/CD:** GitHub Actions (`.github/workflows/deploy-pages.yml`) → GitHub Pages (exclusiv din `main`)
 - **Iconografie:** Lucide React
@@ -119,8 +119,8 @@ Proiect_Adrian_Besleaga/
 ├── electron/
 │   └── main.cjs                        # Proces principal Electron (server 127.0.0.1 securizat)
 ├── tests/
-│   └── core.test.mjs                   # 10 teste automate (date strict mock/fictive)
-├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v24), worker PDF
+│   └── core.test.mjs                   # 13 teste automate (date strict mock/fictive)
+├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v25), worker PDF
 └── src/
     ├── App.jsx                         # Componenta rădăcină, orchestrare tab-uri, modale și stare
     ├── App.module.css
@@ -141,9 +141,7 @@ Proiect_Adrian_Besleaga/
     │   ├── ConfirmModal.jsx / .module.css      # Modal Bento personalizat (danger / warning / primary)
     │   ├── UpdateModal.jsx / .module.css       # Notificare actualizare versiune nouă cu changelog
     │   ├── SuccessBanner.jsx / .module.css     # Banner Bento cu status salvare + buton Salvează o copie...
-    │   ├── InstructionsModal.module.css        # Ghid utilizator (stil Bento Light/Dark)
-    │   ├── LiveExcelExplorer.jsx               # Explorator rapid foi Excel
-    │   └── Header.jsx / Sidebar.jsx            # Componente moștenite păstrate în repo
+    │   └── ErrorBoundary.jsx / .module.css     # Protecție globală împotriva ecranelor albe la erori de randare
     └── services/
         ├── fileSystem.js               # File System Access API (open, save direct, saveAs, download fallback)
         ├── excelEngine.js              # Motor ExcelJS (NIR > 22, formatare Arial 8, audit, undo, duplicat)
@@ -179,7 +177,7 @@ Aplicația va fi disponibilă la `http://127.0.0.1:3000`.
 ```bash
 npm test
 ```
-Rulează cele **10 teste unitare și de integrare** din [`tests/core.test.mjs`](./tests/core.test.mjs) (exclusiv cu date fictive/mock): `cleanSupplierName`, `parseInvoiceXml`, `parseRoNumber`, `checkInvoiceDuplicate`, `excelEngine` (NIR > 22 poziții, anti-duplicare, curățare foi legacy, reutilizare logo), `parseInvoiceZip`, `applyConsumableRules`, `auditWorkbookIntegrity`, `undoLastNir` și `rebuildNirSheetFromGestiune`.
+Rulează cele **13 teste unitare și de integrare** din [`tests/core.test.mjs`](./tests/core.test.mjs) (exclusiv cu date fictive/mock): `cleanSupplierName`, `parseInvoiceXml` (inclusiv reziliență la `NaN`), `parseRoNumber`, `checkInvoiceDuplicate`, `excelEngine` (NIR > 22 poziții, anti-duplicare, curățare foi legacy, reutilizare logo), `parseInvoiceZip` (inclusiv limite anti-ZIP-bomb), `applyConsumableRules`, `auditWorkbookIntegrity`, `undoLastNir`, `rebuildNirSheetFromGestiune`, `sanitizeExcelText` și `cellToString`.
 
 ### Rulare ca Aplicație Desktop (Electron)
 ```bash
@@ -269,6 +267,7 @@ Fiecare nouă iterație, adăugare de funcționalitate sau corecție este docume
 | **v3.9.0** | 20 Dec 2026 | `QuickSearchModal.jsx`, `TopNav.jsx`, `GestiuneView.jsx`, `index.css`, `DashboardView.module.css`, `App.jsx`, `sw.js` | **Polish Premium UI & Căutare Rapidă:** `TopNav` pe un singur rând + popover rapid pe fișierul activ; unificare completă pe paleta **Albastru Ocean + Cyan** (Light & Dark); căutare universală cross-platform **`Ctrl + K` (Windows/Linux) / `⌘K` (macOS)** și tranziții fine între tab-uri (`bocas-pwa-v22`). |
 | **v3.9.1** | 20 Dec 2026 | `TopNav.jsx`, `TopNav.module.css`, `updateManager.js`, `App.jsx`, `sw.js` | **Buton dedicat de Actualizări (non-intruziv):** Înlocuit butonul `?` din `TopNav` cu butonul de status actualizări — își schimbă culoarea (portocaliu-corai cu puls) când există o versiune nouă și nu mai deschide forțat `UpdateModal` până nu apasă utilizatorul (`bocas-pwa-v23`). |
 | **v3.9.2** | 20 Dec 2026 | `DashboardView.jsx`, `DashboardView.module.css`, `sw.js` | **Ecran de start cinematic:** Eliminate cele 3 carduri de jos; ecranul de bun venit folosește acum iconița 3D „B” pe tot fundalul cu overlay dark obsidian & accent Albastru Ocean (`bocas-pwa-v24`). |
+| **v4.0.0** | 20 Dec 2026 | `excelEngine.js`, `zipParser.js`, `xmlParser.js`, `backupStore.js`, `electron/main.cjs`, `ErrorBoundary.jsx`, `App.jsx`, `index.html`, `.gitignore`, `tests/core.test.mjs`, `sw.js` | **Audit & Hardening Complet (P0 + P1 + P2):** `sanitizeExcelText` pe toate câmpurile text; `cellToString` pentru celule `Date`/`RichText`/`Hyperlink`/`Error`; eliminare date private IBAN/telefon/email din codul public; limite anti-ZIP-bomb & `safeFloat` anti-`NaN`; Electron `sandbox: true` + verificare `Origin` + limită 50 MB + blocare navigare externă; CSP întărit (`object-src 'none'; base-uri 'self'; form-action 'none'`); `*.p12` în `.gitignore`; `ErrorBoundary` global; cursor IndexedDB + auto-prune `QuotaExceededError`; avertisment `beforeunload` la salvare anulată; `Esc` pe `NirViewModal`/`NirReviewModal`; curățare completă fișiere legacy (`vercel.json`, `Header`, `Sidebar`, `LiveExcelExplorer`, `InstructionsModal`) (`bocas-pwa-v25`, 13 teste automate). |
 
 ---
 

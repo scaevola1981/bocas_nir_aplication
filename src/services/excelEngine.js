@@ -1,6 +1,50 @@
 import ExcelJS from 'exceljs';
 import { BOCAS_LOGO_BASE64 } from './logoAsset.js';
 
+// Protecție globală împotriva Excel Formula Injection pe orice text extern (furnizor, nr. factură, dată, denumire, U/M)
+export function sanitizeExcelText(val) {
+  if (val === null || val === undefined) return '';
+  const str = String(val);
+  if (/^\s*[=+\-@\t\r]/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
+// Conversie sigură a oricărui tip de celulă Excel (Date, RichText, Formula, Hyperlink, Error) în text afișabil
+export function cellToString(cellOrVal) {
+  const val = cellOrVal && typeof cellOrVal === 'object' && 'value' in cellOrVal && !('richText' in cellOrVal) && !('result' in cellOrVal) && !('hyperlink' in cellOrVal) && !('error' in cellOrVal)
+    ? cellOrVal.value
+    : cellOrVal;
+  if (val === null || val === undefined) return '';
+  if (val instanceof Date) {
+    if (Number.isNaN(val.getTime())) return '';
+    const dd = String(val.getDate()).padStart(2, '0');
+    const mm = String(val.getMonth() + 1).padStart(2, '0');
+    const yyyy = val.getFullYear();
+    return `${dd},${mm},${yyyy}`;
+  }
+  if (typeof val === 'object') {
+    if (Array.isArray(val.richText)) {
+      return val.richText.map((part) => (part && typeof part.text === 'string' ? part.text : '')).join('');
+    }
+    if (val.result !== undefined && val.result !== null) {
+      return cellToString(val.result);
+    }
+    if (typeof val.text === 'string') {
+      return val.text;
+    }
+    if (val.error !== undefined) {
+      return '';
+    }
+    if (val.formula) {
+      return '';
+    }
+    return '';
+  }
+  return String(val);
+}
+
 // Helper pentru adaugare logo antet in foaia NIR (pe STÂNGA, umple exact caseta A1:C5 cu background transparent)
 export function addNirHeaderLogo(workbook, worksheet) {
   if (!workbook || !worksheet || !BOCAS_LOGO_BASE64) return;
@@ -41,35 +85,53 @@ export function applyNirHeaderLayout(sheet, workbook) {
   sheet.getRow(5).height = 17;
 
   // 2. Extragere text existent dacă foaia conține deja date
-  const prevA1 = sheet.getCell('A1').value;
-  const prevA2 = sheet.getCell('A2').value;
-  const prevA3 = sheet.getCell('A3').value;
-  const prevA4 = sheet.getCell('A4').value;
-  const prevA5 = sheet.getCell('A5').value;
+  const prevA1 = cellToString(sheet.getCell('A1'));
+  const prevA2 = cellToString(sheet.getCell('A2'));
+  const prevA3 = cellToString(sheet.getCell('A3'));
+  const prevA4 = cellToString(sheet.getCell('A4'));
+  const prevA5 = cellToString(sheet.getCell('A5'));
 
-  const prevD1 = sheet.getCell('D1').value;
-  const prevD2 = sheet.getCell('D2').value;
-  const prevD3 = sheet.getCell('D3').value;
-  const prevD4 = sheet.getCell('D4').value;
-  const prevD5 = sheet.getCell('D5').value;
+  const prevD1 = cellToString(sheet.getCell('D1'));
+  const prevD2 = cellToString(sheet.getCell('D2'));
+  const prevD3 = cellToString(sheet.getCell('D3'));
+  const prevD4 = cellToString(sheet.getCell('D4'));
+  const prevD5 = cellToString(sheet.getCell('D5'));
+
+  // Dacă foaia curentă nu are antet firmă complet, moștenim de la o altă foaie NIR din același registru
+  const targetWbForHeader = workbook || sheet.workbook;
+  const fallbackHeader = ['', '', '', '', ''];
+  if (targetWbForHeader && !prevD1.trim() && !prevA1.trim()) {
+    targetWbForHeader.eachSheet((other) => {
+      if (other === sheet || fallbackHeader[0]) return;
+      if (/^(?:Nir\s*)?([0-9]+)$/i.test(other.name.trim())) {
+        const od1 = cellToString(other.getCell('D1')).trim();
+        if (od1) {
+          fallbackHeader[0] = od1;
+          fallbackHeader[1] = cellToString(other.getCell('D2')).trim();
+          fallbackHeader[2] = cellToString(other.getCell('D3')).trim();
+          fallbackHeader[3] = cellToString(other.getCell('D4')).trim();
+          fallbackHeader[4] = cellToString(other.getCell('D5')).trim();
+        }
+      }
+    });
+  }
 
   // 3. Curățare celule din zona logo-ului (A1:C5) pentru un background curat
   ['A1','A2','A3','A4','A5','B1','B2','B3','B4','B5','C1','C2','C3','C4','C5'].forEach(addr => {
     sheet.getCell(addr).value = null;
   });
 
-  // 4. Încadrare text date firmă pe 5 rânduri (D1..D5) exact la aceeași înălțime cu logo-ul:
-  // D1: Denumire firmă (Arial 14 Bold)
+  // 4. Încadrare text date firmă pe 5 rânduri (D1..D5) exact la aceeași înălțime cu logo-ul
+  // (fără date private IBAN/telefon/email scrise în codul sursă public)
   const d1 = sheet.getCell('D1');
-  d1.value = (prevD1 && String(prevD1).trim()) || (prevA1 && String(prevA1).trim()) || 'S.C. BOCAS PROJECT SRL';
+  d1.value = prevD1.trim() || prevA1.trim() || fallbackHeader[0] || 'S.C. BOCAS PROJECT SRL';
   d1.font = { name: 'Arial', size: 14, bold: true };
   d1.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // D2: Reg. Com. & C.U.I. (Arial 8)
-  let regVal = 'Nr.R.C./Aut: J40/15128/2006, C.U.I.: RO 19039850';
-  let sediuVal = 'Sediu : B-dul 1Decembrie 1918, Nr.8';
+  let regVal = fallbackHeader[1] || '';
+  let sediuVal = fallbackHeader[2] || '';
 
-  const rawRow2 = (prevD2 && String(prevD2).trim()) || (prevA2 && String(prevA2).trim()) || '';
+  const rawRow2 = prevD2.trim() || prevA2.trim() || '';
   if (rawRow2.includes('Sediu')) {
     const parts = rawRow2.split(/[,;\s]+Sediu\s*:\s*/i);
     if (parts[0] && parts[0].trim()) {
@@ -86,42 +148,39 @@ export function applyNirHeaderLayout(sheet, workbook) {
   d2.font = { name: 'Arial', size: 8 };
   d2.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // D3: Sediu (Arial 8)
   const d3 = sheet.getCell('D3');
-  if (prevD3 && String(prevD3).trim() && !String(prevD3).includes('IBAN')) {
-    sediuVal = String(prevD3).trim();
-  } else if (prevA3 && String(prevA3).trim() && !String(prevA3).includes('IBAN')) {
-    sediuVal = String(prevA3).trim();
+  if (prevD3.trim() && !prevD3.includes('IBAN')) {
+    sediuVal = prevD3.trim();
+  } else if (prevA3.trim() && !prevA3.includes('IBAN')) {
+    sediuVal = prevA3.trim();
   }
   d3.value = sediuVal;
   d3.font = { name: 'Arial', size: 8 };
   d3.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // D4: Cont IBAN & Banca (Arial 8)
   const d4 = sheet.getCell('D4');
-  let ibanVal = 'Cont IBAN    RO 07 RNCB 0079 0614 9233 0001 Banca             B.C.R. TITAN';
-  if (prevD4 && String(prevD4).includes('IBAN')) {
-    ibanVal = String(prevD4).trim();
-  } else if (prevD3 && String(prevD3).includes('IBAN')) {
-    ibanVal = String(prevD3).trim();
-  } else if (prevA3 && String(prevA3).includes('IBAN')) {
-    ibanVal = String(prevA3).trim();
+  let ibanVal = fallbackHeader[3] || '';
+  if (prevD4.includes('IBAN')) {
+    ibanVal = prevD4.trim();
+  } else if (prevD3.includes('IBAN')) {
+    ibanVal = prevD3.trim();
+  } else if (prevA3.includes('IBAN')) {
+    ibanVal = prevA3.trim();
   }
   d4.value = ibanVal;
   d4.font = { name: 'Arial', size: 8 };
   d4.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // D5: Contact Tel / Mobil / Email (Arial 8)
   const d5 = sheet.getCell('D5');
-  let contactVal = 'Tel.Fax.   0213456135 ; mobil 0721456653    Maill :  bocas.project@gmail.com';
-  if (prevD5 && String(prevD5).trim()) {
-    contactVal = String(prevD5).trim();
-  } else if (prevD4 && (String(prevD4).includes('Tel') || String(prevD4).includes('mobil'))) {
-    contactVal = String(prevD4).trim();
-  } else if (prevA4 && (String(prevA4).includes('Tel') || String(prevA4).includes('mobil'))) {
-    contactVal = String(prevA4).trim();
-  } else if (prevA5 && String(prevA5).trim()) {
-    contactVal = String(prevA5).trim();
+  let contactVal = fallbackHeader[4] || '';
+  if (prevD5.trim()) {
+    contactVal = prevD5.trim();
+  } else if (prevD4 && (prevD4.includes('Tel') || prevD4.includes('mobil'))) {
+    contactVal = prevD4.trim();
+  } else if (prevA4 && (prevA4.includes('Tel') || prevA4.includes('mobil'))) {
+    contactVal = prevA4.trim();
+  } else if (prevA5.trim()) {
+    contactVal = prevA5.trim();
   }
   d5.value = contactVal;
   d5.font = { name: 'Arial', size: 8 };
@@ -273,9 +332,9 @@ export function analyzeWorkbookInstance(workbook) {
         existingInvoices.push({
           sheetName: sheet.name,
           nirNumber: num,
-          invoiceNumber: String(invNum || '').trim(),
-          supplierName: String(supp || '').trim(),
-          invoiceDate: String(invDate || '').trim(),
+          invoiceNumber: cellToString(invNum).trim(),
+          supplierName: cellToString(supp).trim(),
+          invoiceDate: cellToString(invDate).trim(),
           totalNir,
           items: sheetItems
         });
@@ -507,17 +566,17 @@ export function getNirSheetContent(workbook, sheetName) {
   const { firstItemRow, lastItemRow, totalRow, cumulatRow } = getNirTableBounds(ws);
   const items = [];
   for (let r = firstItemRow; r <= lastItemRow; r++) {
-    const name = ws.getCell(`B${r}`).value;
+    const name = cellToString(ws.getCell(`B${r}`)).trim();
     if (name) {
       const valCell = ws.getCell(`F${r}`);
       items.push({
         idx: ws.getCell(`A${r}`).value,
-        name: String(name),
-        um: ws.getCell(`C${r}`).value || 'BUC.',
-        quantity: ws.getCell(`D${r}`).value,
-        unitPrice: ws.getCell(`E${r}`).value,
+        name,
+        um: cellToString(ws.getCell(`C${r}`)).trim() || 'BUC.',
+        quantity: getNumericCellValue(ws.getCell(`D${r}`)),
+        unitPrice: getNumericCellValue(ws.getCell(`E${r}`)),
         total: typeof valCell.value === 'object' ? (valCell.result || 0) : valCell.value,
-        cod: ws.getCell(`G${r}`).value
+        cod: cellToString(ws.getCell(`G${r}`)).trim()
       });
     }
   }
@@ -529,15 +588,15 @@ export function getNirSheetContent(workbook, sheetName) {
   }, 0);
 
   const companyHeader = [1, 2, 3, 4, 5]
-    .map((r) => String(ws.getCell(`D${r}`).value || '').trim())
+    .map((r) => cellToString(ws.getCell(`D${r}`)).trim())
     .filter(Boolean);
 
   return {
     sheetName: ws.name,
-    nirNum: ws.getCell('F7').value || sheetName,
-    supplierName: ws.getCell('E9').value,
-    invoiceNumber: ws.getCell('D11').value,
-    invoiceDate: ws.getCell('F11').value,
+    nirNum: cellToString(ws.getCell('F7')).trim() || sheetName,
+    supplierName: cellToString(ws.getCell('E9')).trim(),
+    invoiceNumber: cellToString(ws.getCell('D11')).trim(),
+    invoiceDate: cellToString(ws.getCell('F11')).trim(),
     totalNIR: ws.getCell(`F${totalRow}`).value,
     cumulatNIR: ws.getCell(`F${cumulatRow}`).value,
     computedTotal: Number(computedTotal.toFixed(2)),
@@ -622,11 +681,11 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
   // Adaugă logo-ul în antetul foii NIR (dacă nu există deja)
   addNirHeaderLogo(workbook, newSheet);
 
-  // 2. Populate NIR Header
+  // 2. Populate NIR Header (cu protecție anti-Formula Injection pe toate câmpurile externe)
   newSheet.getCell('F7').value = nextNirNum;
-  newSheet.getCell('E9').value = supplierName;
-  newSheet.getCell('D11').value = invoiceNumber;
-  newSheet.getCell('F11').value = invoiceDate;
+  newSheet.getCell('E9').value = sanitizeExcelText(supplierName);
+  newSheet.getCell('D11').value = sanitizeExcelText(invoiceNumber);
+  newSheet.getCell('F11').value = sanitizeExcelText(invoiceDate);
 
   // Curățăm complet zona de date și eventualele rânduri vechi/excedentare (inclusiv > 38)
   clearNirDataRows(newSheet, 15);
@@ -649,7 +708,7 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
           : Number(item.unitPrice))
       : Number(item.unitPrice);
 
-    const safeName = typeof item.name === 'string' && /^[=+\-@]/.test(item.name.trim()) ? `'${item.name}` : item.name;
+    const safeName = sanitizeExcelText(item.name);
 
     // A: nr.crt.
     const aCell = newSheet.getCell(`A${r}`);
@@ -667,7 +726,7 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
 
     // C: U/M
     const cCell = newSheet.getCell(`C${r}`);
-    cCell.value = item.um || 'BUC.';
+    cCell.value = sanitizeExcelText(item.um || 'BUC.');
     cCell.alignment = { horizontal: 'left', vertical: 'middle' };
     cCell.font = { name: 'Arial', size: 8 };
     cCell.border = NIR_THIN_BORDER;
@@ -808,7 +867,7 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
     const r = currentRowIndex;
     row.height = 18;
 
-    const safeName = typeof item.name === 'string' && /^[=+\-@]/.test(item.name.trim()) ? `'${item.name}` : item.name;
+    const safeName = sanitizeExcelText(item.name);
     row.getCell(1).value = safeName; // A: Denumire
     row.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
 
@@ -818,7 +877,7 @@ export async function processInvoiceIntoExcel(workbook, invoiceData) {
     row.getCell(3).value = String(nirGestiuneCode); // C: NIR
     row.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
 
-    row.getCell(4).value = item.um || 'BUC.'; // D: U/M
+    row.getCell(4).value = sanitizeExcelText(item.um || 'BUC.'); // D: U/M
     row.getCell(4).alignment = { horizontal: 'center', vertical: 'middle' };
     
     // E, F, G: Stoc initial
@@ -1609,9 +1668,8 @@ export function rebuildNirSheetFromGestiune(workbook, sheetName) {
 
     if (item) {
       sumTotal += item.total;
-      const safeName = /^[=+\-@]/.test(item.name.trim()) ? `'${item.name}` : item.name;
-      ws.getCell(`B${r}`).value = safeName;
-      ws.getCell(`C${r}`).value = item.um || 'BUC.';
+      ws.getCell(`B${r}`).value = sanitizeExcelText(item.name);
+      ws.getCell(`C${r}`).value = sanitizeExcelText(item.um || 'BUC.');
       ws.getCell(`D${r}`).value = item.quantity;
       ws.getCell(`E${r}`).value = item.unitPrice;
       ws.getCell(`F${r}`).value = { formula: `D${r}*E${r}`, result: item.total };

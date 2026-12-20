@@ -3,22 +3,21 @@ import { createPortal } from 'react-dom';
 import { X, FileSpreadsheet, Printer } from 'lucide-react';
 import styles from './NirViewModal.module.css';
 
-const DEFAULT_HEADER = [
-  'S.C. BOCAS PROJECT SRL',
-  'Nr.R.C./Aut: J40/15128/2006, C.U.I.: RO 19039850',
-  'Sediu : B-dul 1Decembrie 1918, Nr.8',
-  'Cont IBAN RO 07 RNCB 0079 0614 9233 0001 Banca B.C.R. TITAN',
-  'Tel.Fax. 0213456135 ; mobil 0721456653 Maill : bocas.project@gmail.com'
-];
+const DEFAULT_HEADER = ['S.C. BOCAS PROJECT SRL'];
 
 export function NirViewModal({ nirData, onClose }) {
   useEffect(() => {
-    if (!nirData) return;
+    if (!nirData) return undefined;
     document.body.classList.add('printing-nir');
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.classList.remove('printing-nir');
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [nirData]);
+  }, [nirData, onClose]);
 
   if (!nirData) return null;
 
@@ -115,7 +114,13 @@ export function NirViewModal({ nirData, onClose }) {
 
   return (
     <>
-      <div className={`${styles.modalOverlay} no-print`} onClick={onClose}>
+      <div
+        className={`${styles.modalOverlay} no-print`}
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`NIR ${nirData.nirNum}`}
+      >
         <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
           <div className={styles.modalHeader}>
             <div className={styles.brandRow}>

@@ -26,6 +26,15 @@ export function NirReviewModal({
     setForceDuplicate(false);
   }, [invoiceData?.originalFileName, invoiceData?.invoiceNumber]);
 
+  useEffect(() => {
+    if (!invoiceData) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !saving) onCancel?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [invoiceData, saving, onCancel]);
+
   if (!invoiceData) return null;
 
   const validItems = invoiceData.items.filter(i => i.selected);
@@ -41,7 +50,7 @@ export function NirReviewModal({
   let selectedOffset = 0;
 
   return (
-    <div className={styles.modalOverlay}>
+    <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-label="Verificare și filtrare NIR">
       <div className={styles.modalCard}>
         {/* Modal Header */}
         <div className={styles.modalHeader}>

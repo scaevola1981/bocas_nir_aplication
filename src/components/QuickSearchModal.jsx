@@ -12,17 +12,11 @@ import {
   ShieldCheck,
   X
 } from 'lucide-react';
-import { getGestiuneSheet } from '../services/excelEngine';
+import { getGestiuneSheet, cellToString } from '../services/excelEngine';
 import styles from './QuickSearchModal.module.css';
 
 function readCell(cell) {
-  const v = cell?.value;
-  if (v === null || v === undefined) return '';
-  if (typeof v === 'object') {
-    if (v.result !== undefined && v.result !== null) return String(v.result);
-    return '';
-  }
-  return String(v);
+  return cellToString(cell);
 }
 
 function formatRon(val) {
