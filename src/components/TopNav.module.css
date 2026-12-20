@@ -353,17 +353,69 @@
   filter: brightness(1.06);
 }
 
-.updateBtn {
+.updateSlotWrap {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.38rem 0.7rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ec4899 0%, #f97316 100%);
+}
+
+.updateReadyBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+  border: none;
   color: #ffffff;
-  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 12px rgba(249, 115, 22, 0.42);
+  animation: updatePulse 2s ease-in-out infinite;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.updateReadyBtn:hover {
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+.updateDot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fde047;
+  border: 2px solid var(--bg-surface);
+}
+
+@keyframes updatePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5), 0 3px 10px rgba(249, 115, 22, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(249, 115, 22, 0), 0 3px 12px rgba(249, 115, 22, 0.48);
+  }
+}
+
+.upToDateBubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 0.3rem 0.62rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: var(--accent-emerald);
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  z-index: 60;
+  animation: popFade 0.14s ease-out;
 }
 
 .circleBtn {

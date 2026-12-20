@@ -14,7 +14,6 @@ import { GestiuneView } from './components/GestiuneView';
 import { NirArchiveView } from './components/NirArchiveView';
 import { MaintenanceView } from './components/MaintenanceView';
 import { SuccessBanner } from './components/SuccessBanner';
-import { InstructionsModal } from './components/InstructionsModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import {
@@ -51,12 +50,11 @@ import {
   resetConsumableRules,
   applyConsumableRules
 } from './services/consumablesStore';
-import { initUpdateManager, applyAppUpdate } from './services/updateManager';
+import { initUpdateManager, applyAppUpdate, checkForAppUpdate } from './services/updateManager';
 import styles from './App.module.css';
 
 export function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [showHelpModal, setShowHelpModal] = useState(false);
 
   const [excelState, setExcelState] = useState({
     connected: false,
@@ -135,11 +133,25 @@ export function App() {
 
   useEffect(() => {
     const cleanup = initUpdateManager(() => {
+      // Nu forțăm deschiderea modalului — doar aprindem indicatorul butonului de actualizare din TopNav
       setHasUpdate(true);
-      setShowUpdateModal(true);
     });
     return cleanup;
   }, []);
+
+  const handleUpdateButtonClick = async () => {
+    if (hasUpdate) {
+      setShowUpdateModal(true);
+      return 'opened';
+    }
+    const found = await checkForAppUpdate();
+    if (found) {
+      setHasUpdate(true);
+      setShowUpdateModal(true);
+      return 'found';
+    }
+    return 'up_to_date';
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -759,11 +771,10 @@ export function App() {
         onChangeSaveMode={handleChangeSaveMode}
         onOpenQuickSearch={() => setShowQuickSearch(true)}
         shortcutLabel={quickSearchShortcut}
-        onOpenHelp={() => setShowHelpModal(true)}
         theme={theme}
         onToggleTheme={() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))}
         hasUpdate={hasUpdate}
-        onOpenUpdateModal={() => setShowUpdateModal(true)}
+        onUpdateAction={handleUpdateButtonClick}
       />
 
       <main className={`${styles.mainContent} no-print`}>
@@ -1017,11 +1028,6 @@ export function App() {
           onClose={() => setInspectedNir(null)}
         />
       )}
-
-      <InstructionsModal
-        isOpen={showHelpModal}
-        onClose={() => setShowHelpModal(false)}
-      />
 
       <UpdateModal
         isOpen={showUpdateModal}

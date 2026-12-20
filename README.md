@@ -100,7 +100,7 @@ Conform directivei obligatorii din [`AGENTS.md`](./AGENTS.md), aplicația respec
 - **Prelucrare Excel & Arhive:** `exceljs`, `jszip` (hoisted via `exceljs`)
 - **Parsare Documente:** `pdfjs-dist` (local worker), `fast-xml-parser`
 - **Stocare Locală:** File System Access API, IndexedDB (`backupStore`), `localStorage` (`bocas_theme`, `bocas_save_mode`, reguli consumabile)
-- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v22`), `manifest.json`
+- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v23`), `manifest.json`
 - **Testare Automată:** Node test runner (`tests/core.test.mjs`)
 - **CI/CD:** GitHub Actions (`.github/workflows/deploy-pages.yml`) → GitHub Pages (exclusiv din `main`)
 - **Iconografie:** Lucide React
@@ -120,7 +120,7 @@ Proiect_Adrian_Besleaga/
 │   └── main.cjs                        # Proces principal Electron (server 127.0.0.1 securizat)
 ├── tests/
 │   └── core.test.mjs                   # 10 teste automate (date strict mock/fictive)
-├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v22), worker PDF
+├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v23), worker PDF
 └── src/
     ├── App.jsx                         # Componenta rădăcină, orchestrare tab-uri, modale și stare
     ├── App.module.css
@@ -267,6 +267,7 @@ Fiecare nouă iterație, adăugare de funcționalitate sau corecție este docume
 | **v3.7.1** | 20 Dec 2026 | `index.css`, `TopNav.module.css`, `SuppliersModal.module.css`, `sw.js` | Actualizare culoare tab activ la gradient **Albastru Ocean** (`#2563eb → #0284c7` Light / `#3b82f6 → #0ea5e9` Dark) (`bocas-pwa-v20`). |
 | **v3.8.0** | 20 Dec 2026 | `NirAnalyticsModal.jsx`, `DashboardView.jsx`, `App.jsx`, `UpdateModal.jsx`, `sw.js` | **Analiză interactivă Evoluție Intrări pe NIR:** Click pe card deschide graficul extins (Toate / Ultimele 12 / Top 10), comutare Bare per NIR ↔ Cumulat lună, linie de medie, KPI medie/mediană/min/max clickabile și tabel sincronizat cu graficul (`bocas-pwa-v21`). |
 | **v3.9.0** | 20 Dec 2026 | `QuickSearchModal.jsx`, `TopNav.jsx`, `GestiuneView.jsx`, `index.css`, `DashboardView.module.css`, `App.jsx`, `sw.js` | **Polish Premium UI & Căutare Rapidă:** `TopNav` pe un singur rând + popover rapid pe fișierul activ; unificare completă pe paleta **Albastru Ocean + Cyan** (Light & Dark); căutare universală cross-platform **`Ctrl + K` (Windows/Linux) / `⌘K` (macOS)** și tranziții fine între tab-uri (`bocas-pwa-v22`). |
+| **v3.9.1** | 20 Dec 2026 | `TopNav.jsx`, `TopNav.module.css`, `updateManager.js`, `App.jsx`, `sw.js` | **Buton dedicat de Actualizări (non-intruziv):** Înlocuit butonul `?` din `TopNav` cu butonul de status actualizări — își schimbă culoarea (portocaliu-corai cu puls) când există o versiune nouă și nu mai deschide forțat `UpdateModal` până nu apasă utilizatorul (`bocas-pwa-v23`). |
 
 ---
 

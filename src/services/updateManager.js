@@ -63,6 +63,23 @@ export function initUpdateManager(onUpdateAvailable) {
   return () => {};
 }
 
+export async function checkForAppUpdate() {
+  if (!('serviceWorker' in navigator)) return false;
+  try {
+    const reg = currentRegistration || (await navigator.serviceWorker.getRegistration());
+    if (!reg) return false;
+    currentRegistration = reg;
+    await reg.update();
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      if (updateListener) updateListener();
+      return true;
+    }
+  } catch (err) {
+    // Ignorăm erorile pasive de rețea la verificare
+  }
+  return false;
+}
+
 export async function applyAppUpdate() {
   let reloaded = false;
   const doReload = () => {

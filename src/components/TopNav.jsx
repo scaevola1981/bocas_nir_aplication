@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  FolderOpen, FolderOutput, RefreshCw, Sun, Moon, HelpCircle, DownloadCloud,
+  FolderOpen, FolderOutput, RefreshCw, Sun, Moon, DownloadCloud,
   Sparkles, X, Laptop, Search, ChevronDown, HardDrive
 } from 'lucide-react';
 import styles from './TopNav.module.css';
@@ -18,17 +18,36 @@ export function TopNav({
   onChangeSaveMode,
   onOpenQuickSearch,
   shortcutLabel = 'Ctrl K',
-  onOpenHelp,
   theme,
   onToggleTheme,
   hasUpdate,
-  onOpenUpdateModal
+  onUpdateAction
 }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [showFileMenu, setShowFileMenu] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [upToDateNote, setUpToDateNote] = useState(false);
   const fileMenuRef = useRef(null);
+
+  const handleUpdateBtn = async () => {
+    if (!onUpdateAction || checkingUpdate) return;
+    if (hasUpdate) {
+      onUpdateAction();
+      return;
+    }
+    setCheckingUpdate(true);
+    try {
+      const result = await onUpdateAction();
+      if (result === 'up_to_date') {
+        setUpToDateNote(true);
+        setTimeout(() => setUpToDateNote(false), 2600);
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     if (!showFileMenu) return undefined;
@@ -251,18 +270,6 @@ export function TopNav({
             </button>
           )}
 
-          {hasUpdate && (
-            <button
-              type="button"
-              className={styles.updateBtn}
-              onClick={onOpenUpdateModal}
-              title="Versiune nouă disponibilă"
-            >
-              <Sparkles size={14} />
-              <span>Update</span>
-            </button>
-          )}
-
           {!isInstalled && (
             <button
               type="button"
@@ -285,15 +292,32 @@ export function TopNav({
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
 
-          <button
-            type="button"
-            className={styles.circleBtn}
-            onClick={onOpenHelp}
-            title="Ghid & Instrucțiuni"
-            aria-label="Ghid & Instrucțiuni"
-          >
-            <HelpCircle size={17} />
-          </button>
+          <div className={styles.updateSlotWrap}>
+            <button
+              type="button"
+              className={hasUpdate ? styles.updateReadyBtn : styles.circleBtn}
+              onClick={handleUpdateBtn}
+              disabled={checkingUpdate}
+              title={
+                hasUpdate
+                  ? 'Actualizare nouă disponibilă! Apasă pentru detalii și instalare'
+                  : 'Verifică actualizări (aplicația este la zi)'
+              }
+              aria-label={hasUpdate ? 'Actualizare nouă disponibilă' : 'Verifică actualizări'}
+            >
+              {hasUpdate ? (
+                <>
+                  <Sparkles size={16} />
+                  <span className={styles.updateDot} />
+                </>
+              ) : (
+                <RefreshCw size={16} className={checkingUpdate ? styles.spin : ''} />
+              )}
+            </button>
+            {upToDateNote && !hasUpdate && (
+              <div className={styles.upToDateBubble}>✓ Ești la zi</div>
+            )}
+          </div>
         </div>
       </div>
 
