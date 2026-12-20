@@ -7,6 +7,7 @@ import { DashboardView } from './components/DashboardView';
 import { DropZone } from './components/DropZone';
 import { NirReviewModal } from './components/NirReviewModal';
 import { NirViewModal } from './components/NirViewModal';
+import { SuppliersModal } from './components/SuppliersModal';
 import { GestiuneView } from './components/GestiuneView';
 import { NirArchiveView } from './components/NirArchiveView';
 import { MaintenanceView } from './components/MaintenanceView';
@@ -92,6 +93,7 @@ export function App() {
   const [successResult, setSuccessResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [inspectedNir, setInspectedNir] = useState(null);
+  const [suppliersModalState, setSuppliersModalState] = useState({ open: false, supplierKey: null });
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState(null);
@@ -192,6 +194,7 @@ export function App() {
         isLocalApi: Boolean(fileData.isLocalApi),
         isNativeHandle: Boolean(fileData.isNativeHandle)
       });
+      setSuppliersModalState({ open: false, supplierKey: null });
       setSuccessResult(null);
     } catch (err) {
       console.error(err);
@@ -679,6 +682,7 @@ export function App() {
             onChangeSaveMode={handleChangeSaveMode}
             onFilesSelected={handleFilesSelected}
             onViewSheet={handleViewSheet}
+            onOpenSuppliers={(supplierKey = null) => setSuppliersModalState({ open: true, supplierKey })}
             onNavigate={setActiveTab}
           />
         )}
@@ -855,6 +859,15 @@ export function App() {
           saving={savingNir}
         />
       )}
+
+      <SuppliersModal
+        isOpen={suppliersModalState.open}
+        initialSupplierKey={suppliersModalState.supplierKey}
+        excelState={excelState}
+        auditResult={auditResult}
+        onClose={() => setSuppliersModalState({ open: false, supplierKey: null })}
+        onViewSheet={handleViewSheet}
+      />
 
       {inspectedNir && (
         <NirViewModal

@@ -495,13 +495,35 @@ button.saveBadgeSaveAs:hover {
 .supList {
   display: flex;
   flex-direction: column;
-  gap: 0.82rem;
+  gap: 0.48rem;
 }
 
-.supRow {
+.supCardInteractive {
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.supCardInteractive:hover {
+  border-color: var(--accent-indigo);
+  box-shadow: var(--shadow-md, var(--shadow-sm));
+}
+
+.supRowBtn {
+  width: 100%;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 0.32rem;
+  gap: 0.3rem;
+  padding: 0.4rem 0.48rem;
+  margin: 0 -0.48rem;
+  border-radius: 12px;
+  background: transparent;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.supRowBtn:hover {
+  background: var(--bg-subtle);
+  transform: translateX(2px);
 }
 
 .supTop {
@@ -512,12 +534,58 @@ button.saveBadgeSaveAs:hover {
   font-size: 0.8rem;
 }
 
+.supNameWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
 .supName {
   font-weight: 600;
   color: var(--text-sub);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.supRowBtn:hover .supName {
+  color: var(--accent-indigo);
+}
+
+.supMetaTag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.supRightGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.supChevron {
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translateX(-2px);
+  transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.supRowBtn:hover .supChevron {
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--accent-indigo);
+}
+
+:global([data-theme="dark"]) .supRowBtn:hover {
+  background: rgba(30, 41, 59, 0.72);
 }
 
 .supVal {

@@ -37,6 +37,12 @@ export function UpdateModal({ isOpen, onClose, onConfirmUpdate }) {
             <li>
               <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
               <span>
+                <strong>Top Furnizori interactiv &amp; Fișa Furnizorului:</strong> Click pe cardul <em>Top Furnizori</em> pentru lista completă a firmelor (cu căutare și sortare), iar click pe orice firmă deschide toate <strong>NIR-urile</strong> și <strong>produsele achiziționate</strong> (grupate sau pe linii).
+              </span>
+            </li>
+            <li>
+              <CheckCircle2 size={16} color="#16a34a" className={styles.checkIcon} />
+              <span>
                 <strong>Dashboard Bento Modern &amp; Colorat:</strong> Navigare tip pill în bara de sus, 4 carduri KPI live, grafic interactiv <em>Evoluție Intrări pe NIR</em>, top furnizori cu bare colorate și card de <em>Insights &amp; Status</em>.
               </span>
             </li>

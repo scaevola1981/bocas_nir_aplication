@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Wallet, FileCheck2, Package, ShieldCheck, AlertTriangle,
   FolderOpen, FolderOutput, RefreshCw, ArrowRight, Eye, Lightbulb,
-  FileArchive, CheckCircle2, HardDriveDownload, Sparkles
+  FileArchive, CheckCircle2, HardDriveDownload, Sparkles, ChevronRight
 } from 'lucide-react';
 import { DropZone } from './DropZone';
 import { calculateNirGestiuneCode } from '../services/excelEngine';
@@ -55,6 +55,7 @@ export function DashboardView({
   onChangeSaveMode,
   onFilesSelected,
   onViewSheet,
+  onOpenSuppliers,
   onNavigate
 }) {
   const [hoveredBar, setHoveredBar] = useState(null);
@@ -76,12 +77,14 @@ export function DashboardView({
     // Top 5 suppliers aggregated by real total
     const supMap = new Map();
     for (const s of summaries) {
-      const key = String(s.supplierName || 'Nespecificat').trim().toUpperCase();
-      const prev = supMap.get(key) || { name: s.supplierName || 'Nespecificat', total: 0, count: 0 };
+      const displayName = String(s.supplierName || 'Nespecificat').trim();
+      const key = displayName.toUpperCase();
+      const prev = supMap.get(key) || { key, name: displayName, total: 0, count: 0 };
       prev.total += Number(s.nirTotal || 0);
       prev.count += 1;
       supMap.set(key, prev);
     }
+    const totalSuppliersCount = supMap.size;
     const topSuppliers = Array.from(supMap.values())
       .sort((a, b) => b.total - a.total)
       .slice(0, 5);
@@ -103,6 +106,7 @@ export function DashboardView({
       chartData,
       maxBarValue,
       topSuppliers,
+      totalSuppliersCount,
       maxSupplierTotal,
       biggestNir
     };
@@ -420,13 +424,36 @@ export function DashboardView({
           )}
         </section>
 
-        {/* Chart 2: Top Furnizori (Zentra-inspired striped colorful progress bars) */}
-        <section className={styles.bentoCard}>
+        {/* Chart 2: Top Furnizori (interactive — click card for all suppliers, click row for supplier profile) */}
+        <section
+          className={`${styles.bentoCard} ${styles.supCardInteractive}`}
+          onClick={() => onOpenSuppliers?.(null)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpenSuppliers?.(null);
+            }
+          }}
+        >
           <div className={styles.cardHead}>
             <div>
               <h3 className={styles.cardTitle}>Top Furnizori</h3>
-              <p className={styles.cardSub}>Ponderea intrărilor pe furnizor</p>
+              <p className={styles.cardSub}>Apasă pe o firmă pentru NIR-uri și produse</p>
             </div>
+            {stats.totalSuppliersCount > 0 && (
+              <button
+                type="button"
+                className={styles.viewAllBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenSuppliers?.(null);
+                }}
+              >
+                Toți ({stats.totalSuppliersCount}) <ArrowRight size={13} />
+              </button>
+            )}
           </div>
 
           <div className={`${styles.supHeadline} tabularNums`}>
@@ -441,10 +468,25 @@ export function DashboardView({
                 const color = SUPPLIER_COLORS[idx % SUPPLIER_COLORS.length];
                 const pct = Math.max(6, Math.round((sup.total / stats.maxSupplierTotal) * 100));
                 return (
-                  <div key={sup.name} className={styles.supRow}>
+                  <button
+                    key={sup.key}
+                    type="button"
+                    className={styles.supRowBtn}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenSuppliers?.(sup.key);
+                    }}
+                    title={`Vezi toate facturile și produsele de la ${sup.name}`}
+                  >
                     <div className={styles.supTop}>
-                      <span className={styles.supName} title={sup.name}>{sup.name}</span>
-                      <span className={`${styles.supVal} tabularNums`}>{formatRon(sup.total)} lei</span>
+                      <span className={styles.supNameWrap}>
+                        <span className={styles.supName}>{sup.name}</span>
+                        <span className={styles.supMetaTag}>{sup.count}</span>
+                      </span>
+                      <span className={styles.supRightGroup}>
+                        <span className={`${styles.supVal} tabularNums`}>{formatRon(sup.total)} lei</span>
+                        <ChevronRight size={13} className={styles.supChevron} />
+                      </span>
                     </div>
                     <div className={styles.supTrack}>
                       <div
@@ -456,7 +498,7 @@ export function DashboardView({
                         }}
                       />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
