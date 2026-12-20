@@ -5,11 +5,6 @@
   background: var(--bg-main);
 }
 
-.devopsShell {
-  min-height: 100vh;
-  background: var(--bg-main);
-}
-
 .mainContent {
   flex: 1;
   width: 100%;

@@ -14,7 +14,6 @@ import { SuccessBanner } from './components/SuccessBanner';
 import { InstructionsModal } from './components/InstructionsModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ConfirmModal } from './components/ConfirmModal';
-import { DevOpsMonitor } from './components/DevOpsMonitor';
 import {
   openLocalExcelFile,
   saveExcelFile,
@@ -48,14 +47,10 @@ import {
   resetConsumableRules,
   applyConsumableRules
 } from './services/consumablesStore';
-import { recordIncident } from './services/localHealthStore';
 import { initUpdateManager, applyAppUpdate } from './services/updateManager';
 import styles from './App.module.css';
 
 export function App() {
-  const [activeView, setActiveView] = useState(() => {
-    return new URLSearchParams(window.location.search).get('view') === 'devops' ? 'devops' : 'app';
-  });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [showHelpModal, setShowHelpModal] = useState(false);
 
@@ -139,17 +134,6 @@ export function App() {
     localStorage.setItem('bocas_theme', theme);
   }, [theme]);
 
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        setActiveView(prev => (prev === 'app' ? 'devops' : 'app'));
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const syncWorkbookState = useCallback((workbook, analysis, extras = {}) => {
     const audit = auditWorkbookIntegrity(workbook);
     setAuditResult(audit);
@@ -211,7 +195,6 @@ export function App() {
       setSuccessResult(null);
     } catch (err) {
       console.error(err);
-      recordIncident('connect_excel', err.message, { stack: err.stack, fileName: fileData?.fileName || fileData?.handle?.name }, 'CRITIC');
       setExcelError(`Eroare la deschiderea fișierului Excel: ${err.message}`);
       setErrorMsg(`Eroare la deschiderea fișierului Excel: ${err.message}`);
     } finally {
@@ -291,7 +274,6 @@ export function App() {
       }
     } catch (err) {
       console.error(err);
-      recordIncident('parse_invoice', err.message, { stack: err.stack }, 'CRITIC');
       setErrorMsg(`Eroare la citirea facturii: ${err.message}`);
     } finally {
       setProcessingInvoice(false);
@@ -444,7 +426,6 @@ export function App() {
       }
     } catch (err) {
       console.error(err);
-      recordIncident('save_nir_excel', err.message, { stack: err.stack }, 'CRITIC');
       setErrorMsg(`Eroare la scrierea în Excel: ${err.message}`);
     } finally {
       setSavingNir(false);
@@ -649,17 +630,6 @@ export function App() {
     const nirData = getNirSheetContent(excelState.workbook, sheetName);
     setInspectedNir(nirData);
   };
-
-  if (activeView === 'devops') {
-    return (
-      <div className={styles.devopsShell}>
-        <DevOpsMonitor
-          excelState={excelState}
-          onBackToApp={() => setActiveView('app')}
-        />
-      </div>
-    );
-  }
 
   const recentNirs = (auditResult?.nirSummaries || []).slice(0, 5);
 

@@ -48,7 +48,7 @@ flowchart TD
 1. **Frontend & UI (React 18 + Vite 6 + CSS Modules):**
    - Design modern **Bento Financial Dashboard** cu teme Light/Dark: [`TopNav.jsx`](./src/components/TopNav.jsx), [`DashboardView.jsx`](./src/components/DashboardView.jsx), [`GestiuneView.jsx`](./src/components/GestiuneView.jsx), [`NirArchiveView.jsx`](./src/components/NirArchiveView.jsx), [`MaintenanceView.jsx`](./src/components/MaintenanceView.jsx).
    - Dialoguri și notificări personalizate: [`ConfirmModal.jsx`](./src/components/ConfirmModal.jsx), [`UpdateModal.jsx`](./src/components/UpdateModal.jsx), [`SuccessBanner.jsx`](./src/components/SuccessBanner.jsx), [`InstructionsModal.module.css`](./src/components/InstructionsModal.module.css).
-   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v16`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
+   - PWA (Progressive Web App) cu Service Worker ([`public/sw.js`](./public/sw.js) — `bocas-pwa-v17`), `manifest.json`, iconiță Monogramă 3D „B” și [`updateManager.js`](./src/services/updateManager.js).
 2. **Motorul de Parsare a Facturilor (`zipParser.js`, `xmlParser.js`, `pdfParser.js`):**
    - **Arhive `.zip` SPV ANAF (`zipParser.js`):** Extragere automată a XML-ului fiscal UBL folosind `jszip`, ignorând XML-ul de semnătură electronică.
    - **XML e-Factură (`xmlParser.js`):** Extragere din `cac:InvoiceLine`, cantități, prețuri, U/M și curățare sigură a denumirii furnizorului (`cleanSupplierName` cu word boundaries).
@@ -116,7 +116,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 | Criteriu Securitate | Măsură Implementată | Nivel Risc |
 | :--- | :--- | :---: |
 | **Confidențialitate Date Financiare** | **Zero-Server Storage:** Facturile (`.zip`/`.xml`/`.pdf`) și registrele `.xlsx` sunt procesate **exclusiv local în memoria RAM**, iar backup-urile stau local în **IndexedDB**. Conformitate 100% GDPR. | **ZERO** |
-| **Zero Telemetrie Externă** | Sentry, `ntfy.sh` și orice conexiune SSE (`EventSource`) au fost **complet eliminate**. [`remoteTelemetry.js`](./src/services/remoteTelemetry.js) este un stub inactiv. | **ZERO** |
+| **Zero Telemetrie Externă** | Sentry, `ntfy.sh`, SSE (`EventSource`) și toate modulele de monitorizare/telemetrie (`DevOpsMonitor`, `standalone-monitor/`, `localHealthStore.js`, `remoteTelemetry.js`) au fost **complet eliminate** din proiect. | **ZERO** |
 | **Resurse 100% Locale & CSP Strict** | Fără CDN-uri externe și fără Google Fonts; `pdf.worker.min.js` este servit local. [`index.html`](./index.html) impune `connect-src 'self'`. | **SECURIZAT** |
 | **Izolare Desktop Electron** | Serverul local din [`electron/main.cjs`](./electron/main.cjs) este legat strict pe `127.0.0.1`, fără `Access-Control-Allow-Origin: *`, cu verificare anti path-traversal pe `dist/`. | **SECURIZAT** |
 | **Prevenire Excel Formula Injection** | Denumirile care încep cu `=`, `+`, `-`, `@` sunt prefixate sigur la scriere pentru a preveni execuția malițioasă de formule în MS Excel. | **SECURIZAT** |
@@ -126,14 +126,8 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 
 ---
 
-### 6. Monitorizare Locală DevOps & Testare Automată
+### 6. Testare Automată (`npm test`)
 
-#### A. Modulul DevOps & System Health (100% Local)
-* Toate excepțiile și incidentele tehnice sunt jurnalizate strict local în [`localHealthStore.js`](./src/services/localHealthStore.js) — **nicio informație nu este transmisă în exterior**.
-* Panoul [`DevOpsMonitor.jsx`](./src/components/DevOpsMonitor.jsx) este ascuns în utilizarea normală și se deschide cu **`Ctrl + Shift + D`** (Windows/Linux) sau **`Cmd + Shift + D`** (macOS).
-* Verifică starea locală a resursei `pdf.worker.min.js` folosind `import.meta.env.BASE_URL` și permite resetarea jurnalului de diagnostic.
-
-#### B. Suita de Teste Automate (`npm test`)
 * [`tests/core.test.mjs`](./tests/core.test.mjs) cuprinde **9 teste unitare și de integrare** (date strict fictive/mock, execuție ~110 ms):
   1. `cleanSupplierName` (păstrează cuvinte precum `BOSCH`, `FISCHER`, `CONSTRUCT`, `BUCURESTI`)
   2. `parseInvoiceXml` (UBL mock ANAF)
@@ -155,7 +149,7 @@ Auditul actualizat asupra codului sursă confirmă respectarea integrală a dire
 * **Flux de Dezvoltare & Actualizare (Zero Downtime):**
   1. Modificările noi se dezvoltă și se testează întâi pe branch-ul **`dev`**.
   2. La confirmare, se face merge și push pe **`main`**, ceea ce declanșează publicarea automată pe GitHub Pages (cca. 40–60 secunde).
-  3. Service Worker-ul (`bocas-pwa-v16`) detectează noua versiune fără a forța reload intempestiv; utilizatorul primește [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) cu lista noutăților și actualizează cu un singur click (`SKIP_WAITING` + `controllerchange`).
+  3. Service Worker-ul (`bocas-pwa-v17`) detectează noua versiune fără a forța reload intempestiv; utilizatorul primește [`UpdateModal.jsx`](./src/components/UpdateModal.jsx) cu lista noutăților și actualizează cu un singur click (`SKIP_WAITING` + `controllerchange`).
 * **Pachete Desktop Electron:**
   * Windows (NSIS & Portable x64): `npm run dist:win`
   * macOS (DMG & ZIP, icon `public/app.icns`): `npm run dist:mac`

@@ -14,9 +14,8 @@
 5. [Ghid de Instalare, Rulare & Testare](#-ghid-de-instalare-rulare--testare)
 6. [Fluxul de Lucru al Utilizatorului](#-fluxul-de-lucru-al-utilizatorului)
 7. [Sistemul de Design & Moduri Vizuale](#-sistemul-de-design--moduri-vizuale)
-8. [Modulul DevOps & System Health](#-modulul-devops--system-health)
-9. [Jurnal de Iterativitate & Istoric Versiuni (Changelog)](#-jurnal-de-iterativitate--istoric-versiuni-changelog)
-10. [Regulă de Mentenanță a Documentației](#-regulă-de-mentenanță-a-documentației)
+8. [Jurnal de Iterativitate & Istoric Versiuni (Changelog)](#-jurnal-de-iterativitate--istoric-versiuni-changelog)
+9. [Regulă de Mentenanță a Documentației](#-regulă-de-mentenanță-a-documentației)
 
 ---
 
@@ -101,7 +100,7 @@ Conform directivei obligatorii din [`AGENTS.md`](./AGENTS.md), aplicația respec
 - **Prelucrare Excel & Arhive:** `exceljs`, `jszip` (hoisted via `exceljs`)
 - **Parsare Documente:** `pdfjs-dist` (local worker), `fast-xml-parser`
 - **Stocare Locală:** File System Access API, IndexedDB (`backupStore`), `localStorage` (`bocas_theme`, `bocas_save_mode`, reguli consumabile)
-- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v16`), `manifest.json`
+- **Desktop & PWA:** Electron 44 + Electron Builder (Windows NSIS/Portable & macOS DMG/ZIP), Service Worker (`bocas-pwa-v17`), `manifest.json`
 - **Testare Automată:** Node test runner (`tests/core.test.mjs`)
 - **CI/CD:** GitHub Actions (`.github/workflows/deploy-pages.yml`) → GitHub Pages (exclusiv din `main`)
 - **Iconografie:** Lucide React
@@ -119,12 +118,9 @@ Proiect_Adrian_Besleaga/
 │   └── deploy-pages.yml                # Deploy automat pe GitHub Pages (doar din main)
 ├── electron/
 │   └── main.cjs                        # Proces principal Electron (server 127.0.0.1 securizat)
-├── standalone-monitor/
-│   ├── main.swift                      # Cod sursă monitor nativ macOS (DevOps)
-│   └── Info.plist
 ├── tests/
 │   └── core.test.mjs                   # 9 teste automate (date strict mock/fictive)
-├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v16), worker PDF
+├── public/                             # Iconițe (Model 1 3D "B"), app.icns, logo transparent, sw.js (v17), worker PDF
 └── src/
     ├── App.jsx                         # Componenta rădăcină, orchestrare tab-uri, modale și stare
     ├── App.module.css
@@ -144,8 +140,7 @@ Proiect_Adrian_Besleaga/
     │   ├── SuccessBanner.jsx / .module.css     # Banner Bento cu status salvare + buton Salvează o copie...
     │   ├── InstructionsModal.module.css        # Ghid utilizator (stil Bento Light/Dark)
     │   ├── LiveExcelExplorer.jsx               # Explorator rapid foi Excel
-    │   ├── Header.jsx / Sidebar.jsx            # Componente moștenite păstrate în repo
-    │   └── DevOpsMonitor.jsx                   # Panou local diagnostic (Ctrl/Cmd + Shift + D)
+    │   └── Header.jsx / Sidebar.jsx            # Componente moștenite păstrate în repo
     └── services/
         ├── fileSystem.js               # File System Access API (open, save direct, saveAs, download fallback)
         ├── excelEngine.js              # Motor ExcelJS (NIR > 22, formatare Arial 8, audit, undo, duplicat)
@@ -155,9 +150,7 @@ Proiect_Adrian_Besleaga/
         ├── backupStore.js              # Backup-uri automate locale în IndexedDB (15 versiuni)
         ├── consumablesStore.js         # Reguli persistente Auto-Exclude consumabile
         ├── logoAsset.js                # Asset logo transparent integrat pentru foile NIR
-        ├── updateManager.js            # Gestionare lifecycle actualizări PWA
-        ├── localHealthStore.js         # Jurnal local de incidente
-        └── remoteTelemetry.js          # Stub securizat Zero-Leak (fără rețea externă)
+        └── updateManager.js            # Gestionare lifecycle actualizări PWA
 ```
 
 ---
@@ -240,17 +233,6 @@ Aplicația utilizează un sistem modern **Bento Financial Dashboard**:
 
 ---
 
-## 🩺 Modulul DevOps & System Health
-
-Pentru diagnosticarea rapidă a incidentelor tehnice fără a expune datele clientului:
-- Incidentele și excepțiile sunt înregistrate 100% local în [`localHealthStore.js`](./src/services/localHealthStore.js).
-- **Acces Administrator:** Ascuns în interfața clientului; se deschide cu:
-  - `Ctrl + Shift + D` (Windows/Linux)
-  - `Cmd + Shift + D` (macOS)
-- Permite inspectarea istoricului de erori, verificarea resursei locale `pdf.worker.min.js` și resetarea jurnalului local.
-
----
-
 ## 📜 Jurnal de Iterativitate & Istoric Versiuni (Changelog)
 
 Fiecare nouă iterație, adăugare de funcționalitate sau corecție este documentată în acest tabel:
@@ -276,6 +258,7 @@ Fiecare nouă iterație, adăugare de funcționalitate sau corecție este docume
 | **v3.3.0** (`811d2e0`) | 19 Dec 2026 | `ConfirmModal.jsx`, `UpdateModal.module.css`, `InstructionsModal.module.css`, `App.jsx`, `DevOpsMonitor.jsx` | **Modaluri Bento Personalizate:** Înlocuirea tuturor dialogurilor `window.confirm` și `alert()` cu `ConfirmModal` (`danger` / `warning` / `primary`) și corectare dark mode în CSS Modules (`bocas-pwa-v15`). |
 | **v3.4.0** (`ba4a4de`) | 19 Dec 2026 | `fileSystem.js`, `SuccessBanner.jsx`, `DashboardView.jsx`, `GestiuneView.jsx`, `MaintenanceView.jsx`, `sw.js` | **Salvare Flexibilă („Salvează ca...”):** `showSaveFilePicker` cu alegere folder & nume fișier, mod persistent `direct` vs `save_as`, buton direct în `SuccessBanner` modernizat (Bento, 4 stări) și card dedicat în Backup & Reparații (`bocas-pwa-v16`). |
 | **v3.4.1** | 19 Dec 2026 | `README.md`, `SPECIFICATII_PROIECT.md` | Actualizare completă a documentației și specificațiilor tehnice cu toate realizările până la `v16`. |
+| **v3.5.0** | 20 Dec 2026 | `App.jsx`, `App.module.css`, `sw.js`, `README.md`, `SPECIFICATII_PROIECT.md` | **Curățare completă telemetrie/monitor:** Eliminare totală `DevOpsMonitor`, `standalone-monitor/`, `localHealthStore.js` și `remoteTelemetry.js` (incompatibile cu politica Zero-Leak și înlocuite practic de Audit `NIR ↔ Gestiune` + Backup IndexedDB) (`bocas-pwa-v17`). |
 
 ---
 
